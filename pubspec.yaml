@@ -1,0 +1,46 @@
+name: zapagotchi
+description: A tiny living habitat for your Nostr activity.
+publish_to: 'none'
+version: 0.2.0+2
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: ^1.2.2
+  web_socket_channel: ^3.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Only the bitmaps the scene draws are bundled. The authored originals, the
+  # legacy single-image habitats and unused FX stay in the repository for
+  # reference; test/scene_assets_test.dart fails if this list drifts.
+  assets:
+    - assets/32bit/fx/teleport-burst.png
+    - assets/32bit/fx/ninja-dust.png
+    - assets/32bit/habitats/hd2d/forest/
+    - assets/32bit/habitats/hd2d/meadow/
+    - assets/32bit/habitats/hd2d/dunes/
+    - assets/32bit/habitats/hd2d/city/
+    - assets/32bit/habitats/hd2d/mediterranean/
+    - assets/32bit/habitats/hd2d/alpine-village/
+    - assets/32bit/habitats/hd2d/mill-kitchen/
+    - assets/32bit/habitats/hd2d/cliff-castle/
+    - assets/32bit/habitats/hd2d/hellenic-sanctuary/
+    - assets/32bit/habitats/hd2d/moonlit-fair/
+    - assets/32bit/habitats/hd2d/london-riverside/
+    - assets/32bit/habitats/hd2d/tuscan-vineyard/
+    - assets/32bit/habitats/hd2d/andean-citadel/
+    - assets/32bit/habitats/hd2d/paris-terrace/
+    - assets/32bit/objects/
+    - assets/32bit/sprites/sheets/
+    - assets/32bit/sprites/interactions30/
