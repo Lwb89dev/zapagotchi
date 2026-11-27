@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zapagotchi Art Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script type="module" src="/studio.js"></script>
+</head>
+<body>
+  <header><h1>Zapagotchi Art Studio</h1><p id="status" role="status"></p></header>
+  <main>
+    <aside>
+      <label for="asset">Asset</label><select id="asset"></select>
+      <fieldset id="frame-controls" hidden>
+        <legend>Playback</legend>
+        <button id="play" type="button">Play</button>
+        <label for="frame">Frame</label><input id="frame" type="range" min="0" value="0">
+        <label for="speed">Speed</label><select id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <label><input id="loop" type="checkbox"> Loop</label>
+        <label><input id="guides" type="checkbox"> Pivot and bounds</label>
+      </fieldset>
+      <fieldset id="scene-controls" hidden>
+        <legend>Habitat</legend>
+        <label><input id="terrain" type="checkbox" checked> Terrain</label>
+        <label><input id="props" type="checkbox" checked> Props</label>
+        <label><input id="layout" type="checkbox"> Anchors and bounds</label>
+      </fieldset>
+      <label for="zoom">Zoom</label>
+      <select id="zoom"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select>
+      <label for="overlay">Reference overlay</label><input id="overlay" type="range" min="0" max="1" step=".01" value="0" disabled>
+      <details><summary>Asset metadata</summary><pre id="info"></pre></details>
+    </aside>
+    <section class="views" aria-label="Art comparison">
+      <figure><figcaption>Compiled</figcaption><div class="scroll"><canvas id="compiled" aria-label="Compiled art preview"></canvas></div></figure>
+      <figure id="reference-view" hidden><figcaption>Reference</figcaption><div class="scroll"><canvas id="reference" aria-label="Original art reference"></canvas></div></figure>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "zapagotchi-art-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "art:audit": "python3 ../tool/audit_art_assets.py",
+    "art:generate": "node src/cli.ts generate",
+    "art:character": "node src/cli.ts generate --character ostrich",
+    "art:animations": "node src/cli.ts generate --character ostrich",
+    "art:habitats": "node src/cli.ts generate --habitat forest",
+    "art:props": "node src/cli.ts generate --props",
+    "art:materials": "node src/cli.ts generate --materials",
+    "art:atlas": "node src/cli.ts atlas",
+    "art:preview": "node src/cli.ts preview",
+    "art:publish-flutter": "node src/cli.ts publish-flutter",
+    "art:validate": "node src/cli.ts validate",
+    "art:benchmark": "node src/cli.ts benchmark",
+    "art:clean": "node src/cli.ts clean"
+  },
+  "dependencies": { "sharp": "0.35.5" },
+  "devDependencies": { "@types/node": "22.19.15", "typescript": "5.9.3" }
+}

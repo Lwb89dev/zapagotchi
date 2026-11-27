@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "seed": 21000000,
+  "size": 480,
+  "skyOpening": [0.69, 0.39],
+  "horizon": 0.52,
+  "trees": [
+    { "x": 0.20, "y": 0.545, "height": 0.65, "width": 0.094, "tilt": 0.115, "shade": 0.52, "species": "lilac" },
+    { "x": 0.98, "y": 0.572, "height": 0.61, "width": 0.061, "tilt": -0.19, "shade": 0.31, "species": "leaf" },
+    { "x": -0.02, "y": 0.61, "height": 0.69, "width": 0.057, "tilt": -0.08, "shade": 0.28, "species": "leaf" }
+  ],
+  "props": [
+    { "id": "mushroom-ring", "anchor": [0.18, 0.73], "bounds": [0.01, 0.39, 0.51, 0.92] },
+    { "id": "hollow-log", "anchor": [0.57, 0.49], "bounds": [0.45, 0.15, 0.75, 0.48] },
+    { "id": "forest-crystal", "anchor": [0.76, 0.78], "bounds": [0.65, 0.35, 0.98, 0.92] }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "size": 128,
+  "featherDensity": 1,
+  "animations": {
+    "idle":       { "frames": 12, "durationMs": 1680, "loop": true, "markers": {}, "priority": 0 },
+    "walk":       { "frames": 12, "durationMs": 960, "loop": true, "markers": { "0": ["contact"], "6": ["contact"] }, "priority": 1 },
+    "run":        { "frames": 12, "durationMs": 576, "loop": true, "markers": { "0": ["contact"], "6": ["contact"] }, "priority": 1 },
+    "sleep":      { "frames": 8, "durationMs": 1680, "loop": true, "markers": {}, "priority": 2 },
+    "peck":       { "frames": 13, "durationMs": 780, "loop": false, "markers": { "6": ["inspect"] }, "priority": 2 },
+    "sniff":      { "frames": 13, "durationMs": 700, "loop": false, "markers": { "6": ["inspect"] }, "priority": 2 },
+    "wing-touch": { "frames": 13, "durationMs": 700, "loop": false, "markers": { "6": ["inspect"] }, "priority": 2 },
+    "foot-touch": { "frames": 13, "durationMs": 700, "loop": false, "markers": { "6": ["inspect"] }, "priority": 2 },
+    "jump":       { "frames": 9, "durationMs": 720, "loop": false, "markers": {}, "priority": 3 },
+    "tuck":       { "frames": 9, "durationMs": 720, "loop": false, "markers": {}, "priority": 3 },
+    "shake":      { "frames": 12, "durationMs": 800, "loop": false, "markers": {}, "priority": 2 },
+    "cheer":      { "frames": 12, "durationMs": 960, "loop": false, "markers": {}, "priority": 2 }
+  }
+}
