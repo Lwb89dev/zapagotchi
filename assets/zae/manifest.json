@@ -131,6 +131,17 @@
       }
     },
     {
+      "id": "effect.ostrich.adult.snow.east",
+      "path": "effect.ostrich.adult.snow.east.webp",
+      "width": 79,
+      "height": 93,
+      "contentHash": "4710ac258c362c0ea7ce3e7356d4040cd9080e5e5f1fb347ed2108619cb25c72",
+      "metadata": {
+        "frame": 0,
+        "clip": "ostrich.adult.idle.east"
+      }
+    },
+    {
       "id": "ostrich.adult.idle.east",
       "path": "ostrich.adult.idle.east.webp",
       "width": 249,

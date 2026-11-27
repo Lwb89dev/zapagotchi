@@ -54,6 +54,7 @@ class SceneWeather {
     required double snowOnPet,
     required List<Offset> anchors,
     bool legacySnowOnProps = true,
+    bool legacySnowOnPet = true,
   }) {
     final tick = seconds / _cycleSeconds;
     switch (weather) {
@@ -84,7 +85,7 @@ class SceneWeather {
             _cap);
       }
     }
-    if (petMoving || snowOnPet <= 0) return;
+    if (!legacySnowOnPet || petMoving || snowOnPet <= 0) return;
     _cap.color = Color.lerp(
         const Color(0x00FFFFFF), const Color(0xF2FFFFFF), snowOnPet)!;
     // Snow settles on the crown of the current pose.

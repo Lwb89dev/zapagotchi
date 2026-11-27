@@ -149,11 +149,12 @@ class _ProfileSceneState extends State<_ProfileScene>
     final uri = (await Service.getInfo()).serverUri;
     if (uri == null) return null;
     try {
-      await _vmRequest(uri
-          .resolve('setVMTimelineFlags')
-          .replace(queryParameters: {'recordedStreams': '["GC"]'}));
+      await _vmRequest(uri, 'setVMTimelineFlags', {
+        'recordedStreams': ['GC'],
+      });
       return (uri, Timeline.now);
-    } catch (_) {
+    } catch (error) {
+      _write('gc-timeline', {'error': error.toString()});
       return null;
     }
   }
@@ -162,11 +163,10 @@ class _ProfileSceneState extends State<_ProfileScene>
     final (uri, beginning) = gc;
     final elapsed = Timeline.now - beginning;
     try {
-      final trace = await _vmRequest(
-          uri.resolve('getVMTimeline').replace(queryParameters: {
-        'timeOriginMicros': '$beginning',
-        'timeExtentMicros': '$elapsed',
-      }));
+      final trace = await _vmRequest(uri, 'getVMTimeline', {
+        'timeOriginMicros': beginning,
+        'timeExtentMicros': elapsed,
+      });
       final named = <String, int>{};
       for (final event in trace['traceEvents'] as List) {
         final name = event['name'];
@@ -183,16 +183,24 @@ class _ProfileSceneState extends State<_ProfileScene>
     }
   }
 
-  Future<Map<String, dynamic>> _vmRequest(Uri uri) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
+  Future<Map<String, dynamic>> _vmRequest(
+      Uri uri, String method, Map<String, Object> params) async {
+    final socket = await WebSocket.connect(
+            uri.replace(scheme: 'ws').resolve('ws').toString())
+        .timeout(const Duration(seconds: 2));
     try {
-      final response = await (await client.getUrl(uri)).close();
-      final value = jsonDecode(await response.transform(utf8.decoder).join())
-          as Map<String, dynamic>;
+      socket.add(jsonEncode({
+        'id': 1,
+        'jsonrpc': '2.0',
+        'method': method,
+        'params': params,
+      }));
+      final payload = await socket.first.timeout(const Duration(seconds: 2));
+      final value = jsonDecode(payload as String) as Map<String, dynamic>;
       if (value['error'] != null) throw StateError(value['error'].toString());
-      return (value['result'] ?? value) as Map<String, dynamic>;
+      return value['result'] as Map<String, dynamic>;
     } finally {
-      client.close(force: true);
+      await socket.close();
     }
   }
 

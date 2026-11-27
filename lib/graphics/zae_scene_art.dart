@@ -49,6 +49,7 @@ class ZaeSceneArt extends ChangeNotifier {
   List<ZaeTexture> forest = const [];
   final _clips = <String, ZaeTexture>{};
   final _snow = <String, ZaeTexture>{};
+  ZaeTexture? _snowOnAdult;
 
   bool get adultReady => _clips.length == _adultClips.length;
 
@@ -82,6 +83,8 @@ class ZaeSceneArt extends ChangeNotifier {
           texture.dispose();
         }
         _clips.clear();
+        _snowOnAdult?.dispose();
+        _snowOnAdult = null;
         _cache.clearUnused();
       }
     }
@@ -157,8 +160,10 @@ class ZaeSceneArt extends ChangeNotifier {
 
   Future<void> _loadAdult(int request) async {
     try {
-      final loaded =
-          await _group(_adultClips.map((clip) => '$_adultPrefix$clip.east'));
+      final loaded = await _group([
+        ..._adultClips.map((clip) => '$_adultPrefix$clip.east'),
+        'effect.ostrich.adult.snow.east',
+      ]);
       if (_disposed || request != _adultRequest) {
         for (final texture in loaded) {
           texture.dispose();
@@ -166,9 +171,10 @@ class ZaeSceneArt extends ChangeNotifier {
         if (!_disposed) _cache.clearUnused();
         return;
       }
-      for (var index = 0; index < loaded.length; index++) {
+      for (var index = 0; index < _adultClips.length; index++) {
         _clips[_adultClips[index]] = loaded[index];
       }
+      _snowOnAdult = loaded.last;
     } catch (error) {
       if (_disposed || request != _adultRequest) return;
       adultFailed = true;
@@ -223,6 +229,11 @@ class ZaeSceneArt extends ChangeNotifier {
 
   ZaeTexture? snowFor(ZaeTexture prop) => _snow[prop.asset.id];
 
+  ZaeTexture? crownSnow(ZaeFrame frame) =>
+      identical(frame, _clips['idle']?.asset.frames.first)
+          ? _snowOnAdult
+          : null;
+
   void memoryPressure() => _cache.clearUnused();
 
   @override
@@ -231,6 +242,7 @@ class ZaeSceneArt extends ChangeNotifier {
     for (final texture in [...forest, ..._clips.values, ..._snow.values]) {
       texture.dispose();
     }
+    _snowOnAdult?.dispose();
     _cache.dispose();
     super.dispose();
   }

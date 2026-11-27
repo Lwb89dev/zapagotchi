@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { pack, type Pose } from './atlas.ts';
-import { OUTPUT, ROOT, type Job } from './compiler.ts';
-import { Raster, type Point } from './raster.ts';
+import { OUTPUT, outputPath, ROOT, type Job } from './compiler.ts';
+import { Raster, rgb, rgba, type Point } from './raster.ts';
 
 const execute = promisify(execFile);
 const script = 'blender/render_character.py';
@@ -71,7 +71,7 @@ export async function characterJobs(options: {
     !options.animation || options.animation === name);
   if (!entries.length) throw new Error(`Unknown adult animation: ${options.animation}`);
   const backend = await blender(process.env.ZAE_BPY_PYTHON);
-  return entries.map(([name, clip]) => {
+  const jobs = entries.map(([name, clip]): Job => {
     const { seed, device, direction, atlasLimit } = options;
     const root = options.root ?? OUTPUT;
     return {
@@ -108,4 +108,34 @@ export async function characterJobs(options: {
       },
     };
   });
+  const idle = jobs.find(job => job.id === `ostrich.adult.idle.${options.direction}`);
+  if (idle) {
+    jobs.push({
+      id: `effect.ostrich.adult.snow.${options.direction}`, type: 'effect',
+      seed: options.seed, sources: ['src/character.ts'], dependsOn: [idle.id],
+      async render(dependencies) {
+        const asset = dependencies.get(idle.id)!;
+        const atlas = await Raster.decode(outputPath(options.root ?? OUTPUT, asset.path));
+        const frame = asset.frames![0].rect;
+        const image = new Raster(frame.width, frame.height);
+        const bottom = Math.round(frame.height * .095);
+        const middle = Math.floor(frame.width / 2);
+        const from = options.direction === 'east' ? middle : 1;
+        const to = options.direction === 'east' ? frame.width - 1 : middle;
+        for (let x = from; x < to; x++) {
+          for (let y = 0; y < bottom; y++) {
+            if (atlas.get(frame.x + x, frame.y + y)[3] !== 255 ||
+                atlas.get(frame.x + x - 1, frame.y + y)[3] !== 255) continue;
+            image.put(x, y, rgba(rgb(x % 4 === 0 ? '#c4cae0' : '#efdff1')));
+            if (x % 4 !== 0 && atlas.get(frame.x + x, frame.y + y + 1)[3] === 255) {
+              image.put(x, y + 1, rgba(rgb('#b699c5'), 225));
+            }
+            break;
+          }
+        }
+        return { image, metadata: { frame: 0, clip: idle.id } };
+      },
+    });
+  }
+  return jobs;
 }

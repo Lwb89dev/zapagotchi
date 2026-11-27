@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zapagotchi/graphics/texture_cache.dart';
 import 'package:zapagotchi/graphics/zae_manifest.dart';
 import 'package:zapagotchi/graphics/zae_scene_art.dart';
+import 'package:zapagotchi/pixel_habitat_scene.dart';
+import 'package:zapagotchi/scene_controller.dart';
 import 'package:zapagotchi/scene_model.dart';
 
 ui.Image _image(int w, int h) {
@@ -23,7 +26,7 @@ void main() {
 
   test('compiled assets use the forest anchors consumed by Flutter', () async {
     final manifest = await ZaeManifest.load();
-    expect(manifest.assets, hasLength(15));
+    expect(manifest.assets, hasLength(16));
     for (final prop in HabitatKind.forest.objects) {
       final asset = manifest.assets['prop.forest.${prop.id}']!;
       expect(asset.anchor, ui.Offset(prop.x, prop.y));
@@ -35,11 +38,47 @@ void main() {
       expect(rect.right, lessThanOrEqualTo(prop.bounds.right + .000001));
       expect(rect.bottom, lessThanOrEqualTo(prop.bounds.bottom + .000001));
     }
+    final crown = manifest.assets['effect.ostrich.adult.snow.east']!;
+    final resting = manifest.assets['ostrich.adult.idle.east']!.frames.first;
+    expect(crown.size, resting.source.size);
     for (final asset in manifest.assets.values
         .where((asset) => asset.id.startsWith('ostrich.'))) {
       expect(asset.frames, isNotEmpty);
       expect(asset.frames.map((frame) => frame.pivot).toSet(), hasLength(1));
     }
+  });
+
+  testWidgets('the experimental scene resolves a tap to the existing prop',
+      (tester) async {
+    final controller = SceneController(vsync: const TestVSync());
+    final hollow = HabitatKind.forest.objects
+        .firstWhere((object) => object.id == 'hollow-log');
+    HabitatObjectDefinition? tapped;
+
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: PixelHabitatScene(
+        useProceduralArt: true,
+        controller: controller,
+        habitat: HabitatKind.forest,
+        dayPhase: DayPhase.noon,
+        weather: WeatherKind.clear,
+        stage: EvolutionStage.matureOstrich,
+        onPetTap: () {},
+        onPetLongPress: () {},
+        onObjectTap: (object) => tapped = object,
+        onDepthChange: (_) {},
+        onEmptyTap: () {},
+      ),
+    ));
+    final plane = controller.layout!.propRect;
+    final bounds = hollow.bounds;
+    await tester.tapAt(ui.Offset(
+        plane.left + plane.width * (bounds.left + bounds.right) / 2,
+        plane.top + plane.height * (bounds.top + bounds.bottom) / 2));
+    expect(tapped, same(hollow));
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
   });
 
   test('manifest rejects unrelated paths and out-of-bounds geometry', () {

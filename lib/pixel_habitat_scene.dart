@@ -295,6 +295,7 @@ class _ActorPainter extends CustomPainter {
       snowOnPet: controller.snowOnPet,
       anchors: layout.anchors,
       legacySnowOnProps: lighting == null,
+      legacySnowOnPet: !art.adultReady,
     );
   }
 
@@ -350,8 +351,15 @@ class _ActorPainter extends CustomPainter {
       final lighting = light;
       _sprite.color = Color.fromRGBO(0, 0, 0, pose.opacity);
       _sprite.colorFilter = lighting?.ambient.colorFilter;
-      canvas.drawImageRect(procedural.texture.image, procedural.frame.source,
-          procedural.frame.place(procedural.scale), _sprite);
+      final target = procedural.frame.place(procedural.scale);
+      canvas.drawImageRect(
+          procedural.texture.image, procedural.frame.source, target, _sprite);
+      final cap = art.crownSnow(procedural.frame);
+      if (cap != null && !controller.isMoving && controller.snowOnPet > 0) {
+        _snow.color = Color.fromRGBO(255, 255, 255, controller.snowOnPet);
+        _snow.colorFilter = lighting?.ambient.colorFilter;
+        canvas.drawImageRect(cap.image, _bitmapRect(cap.image), target, _snow);
+      }
       _sprite.colorFilter = null;
       canvas.restore();
       return;

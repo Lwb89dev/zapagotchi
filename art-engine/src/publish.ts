@@ -11,7 +11,7 @@ const clips = ['idle', 'sniff', 'wing-touch', 'foot-touch', 'jump', 'tuck', 'sha
 export async function publishFlutter(root: string) {
   const { schemaVersion, engineVersion, assets } = await validate(root);
   const byId = new Map(assets.map(asset => [asset.id, asset]));
-  const selected = [...forest, ...clips.map(clip => `ostrich.adult.${clip}.east`)].map(id => {
+  const selected = [...forest, 'effect.ostrich.adult.snow.east', ...clips.map(clip => `ostrich.adult.${clip}.east`)].map(id => {
     const asset = byId.get(id);
     if (!asset || asset.format !== 'webp') throw new Error(`Flutter art is missing lossless output: ${id}`);
     return asset;

@@ -1,0 +1,37 @@
+{
+  "habitat.forest.backdrop": {
+    "width": 480,
+    "height": 480,
+    "rgbaSha256": "f969835c18f772fb9e510cb04fb4bd2797a6d1c70005b1200f91af1439ef8da1"
+  },
+  "habitat.forest.terrain": {
+    "width": 480,
+    "height": 480,
+    "rgbaSha256": "c49069132626a7273162be6d0bebf7155318d62aed7539e7aad6635be30865e9"
+  },
+  "prop.forest.mushroom-ring": {
+    "width": 129,
+    "height": 80,
+    "rgbaSha256": "3ae9cc9cdd91ce508a45b2607284004608c8acfd0168078e7f5731e456f946b3"
+  },
+  "prop.forest.hollow-log": {
+    "width": 129,
+    "height": 54,
+    "rgbaSha256": "45c1c6753cc99d89bc584ffeb47b4ffbeaf7e94a02839abd7f65c0bf64260d1f"
+  },
+  "prop.forest.forest-crystal": {
+    "width": 101,
+    "height": 110,
+    "rgbaSha256": "1379a98e525c7e6d6358b3e715d73ec0afaca722ac9475682648f0a5ea1edc90"
+  },
+  "effect.forest.snow.hollow-log": {
+    "width": 129,
+    "height": 54,
+    "rgbaSha256": "c209347a563cb822c324bb4bcfd2263e28940bb3b9d71e22e3f227689a8c3695"
+  },
+  "ostrich.adult.idle.east": {
+    "width": 249,
+    "height": 387,
+    "rgbaSha256": "2e61bd27f45a7d328ae54a0a0f7bb91ec06391aeeed15c5b721f393f53a123e1"
+  }
+}
