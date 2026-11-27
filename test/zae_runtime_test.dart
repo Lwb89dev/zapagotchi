@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zapagotchi/graphics/texture_cache.dart';
 import 'package:zapagotchi/graphics/zae_manifest.dart';
 import 'package:zapagotchi/graphics/zae_scene_art.dart';
+import 'package:zapagotchi/pet_animation.dart';
 import 'package:zapagotchi/pixel_habitat_scene.dart';
 import 'package:zapagotchi/scene_controller.dart';
 import 'package:zapagotchi/scene_model.dart';
@@ -26,7 +27,7 @@ void main() {
 
   test('compiled assets use the forest anchors consumed by Flutter', () async {
     final manifest = await ZaeManifest.load();
-    expect(manifest.assets, hasLength(16));
+    expect(manifest.assets, hasLength(8 + EvolutionStage.values.length));
     for (final prop in HabitatKind.forest.objects) {
       final asset = manifest.assets['prop.forest.${prop.id}']!;
       expect(asset.anchor, ui.Offset(prop.x, prop.y));
@@ -38,13 +39,19 @@ void main() {
       expect(rect.right, lessThanOrEqualTo(prop.bounds.right + .000001));
       expect(rect.bottom, lessThanOrEqualTo(prop.bounds.bottom + .000001));
     }
-    final crown = manifest.assets['effect.ostrich.adult.snow.east']!;
-    final resting = manifest.assets['ostrich.adult.idle.east']!.frames.first;
-    expect(crown.size, resting.source.size);
-    for (final asset in manifest.assets.values
-        .where((asset) => asset.id.startsWith('ostrich.'))) {
-      expect(asset.frames, isNotEmpty);
+    for (final stage in EvolutionStage.values) {
+      final asset = manifest.assets['ostrich.${stage.assetKey}.rig.east']!;
+      expect(asset.clips.keys.toSet(),
+          PetClip.values.map((clip) => clip.assetKey).toSet());
       expect(asset.frames.map((frame) => frame.pivot).toSet(), hasLength(1));
+      final idle = asset.clips[PetClip.idle.assetKey]!;
+      final sniff = asset.clips[PetClip.sniff.assetKey]!;
+      expect(asset.crownSnow, hasLength(idle.frames.length));
+      expect(idle.indexAt(16), 0);
+      expect(idle.indexAt(idle.frames.first.durationMs), 1);
+      expect(idle.indexAt(idle.durationMs), 0);
+      expect(sniff.durationMs, 1500);
+      expect(sniff.indexAt(1600), sniff.frames.length - 1);
     }
   });
 
@@ -164,17 +171,58 @@ void main() {
       notifications++;
       if (!ready.isCompleted) ready.complete();
     });
-    art.load(forestEnabled: true, adultEnabled: false);
+    art.load(forestEnabled: true, stage: null);
     await started.future;
-    art.load(forestEnabled: false, adultEnabled: false);
-    art.load(forestEnabled: true, adultEnabled: false);
+    art.load(forestEnabled: false, stage: null);
+    art.load(forestEnabled: true, stage: null);
     proceed.complete();
     await ready.future;
     expect(notifications, 1);
     expect(art.forest, hasLength(5));
-    art.load(forestEnabled: false, adultEnabled: false);
+    art.load(forestEnabled: false, stage: null);
     expect(art.forest, isEmpty);
     expect(cache.residentBytes, 0);
+    art.dispose();
+  });
+
+  test('a stage switch keeps the old rig until the requested rig is ready',
+      () async {
+    final manifest = await ZaeManifest.load();
+    final byPath = {
+      for (final asset in manifest.assets.values) asset.path: asset
+    };
+    final slowEgg = Completer<void>();
+    final cache = TextureCache(
+        budgetBytes: 5000000,
+        decode: (path) async {
+          final asset = byPath[path]!;
+          if (asset.id.startsWith('ostrich.egg.')) await slowEgg.future;
+          return _image(asset.size.width.toInt(), asset.size.height.toInt());
+        });
+    final art = ZaeSceneArt(cache: cache, manifest: () async => manifest);
+    Future<void> load(EvolutionStage stage) async {
+      final loaded = Completer<void>();
+      void check() {
+        if (art.characterReady && !loaded.isCompleted) loaded.complete();
+      }
+
+      art.addListener(check);
+      art.load(forestEnabled: false, stage: stage);
+      await loaded.future;
+      art.removeListener(check);
+    }
+
+    await load(EvolutionStage.pullet);
+    final resident = cache.residentBytes;
+    art.load(forestEnabled: false, stage: EvolutionStage.egg);
+    expect(art.characterReady, isFalse);
+    expect(cache.residentBytes, resident);
+    await load(EvolutionStage.bitcoinOstrich);
+    slowEgg.complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(art.characterReady, isTrue);
+    final size = manifest.assets['ostrich.bitcoin-ostrich.rig.east']!.size;
+    expect(cache.residentBytes, size.width * size.height * 4);
     art.dispose();
   });
 }

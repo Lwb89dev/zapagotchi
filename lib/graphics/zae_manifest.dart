@@ -14,9 +14,28 @@ class ZaeFrame {
       ((offset - pivot) * scale) & (source.size * scale);
 }
 
+class ZaeClip {
+  ZaeClip(this.frames, this.loop)
+      : durationMs = frames.fold(0, (ms, frame) => ms + frame.durationMs);
+
+  final List<ZaeFrame> frames;
+  final bool loop;
+  final int durationMs;
+
+  int indexAt(int elapsedMs) {
+    var remaining =
+        loop ? elapsedMs % durationMs : elapsedMs.clamp(0, durationMs - 1);
+    for (var index = 0; index < frames.length; index++) {
+      remaining -= frames[index].durationMs;
+      if (remaining < 0) return index;
+    }
+    return frames.length - 1;
+  }
+}
+
 class ZaeAsset {
   const ZaeAsset(this.id, this.path, this.size, this.frames, this.overlayRect,
-      this.anchor);
+      this.anchor, this.clips, this.crownSnow);
 
   final String id;
   final String path;
@@ -24,6 +43,8 @@ class ZaeAsset {
   final List<ZaeFrame> frames;
   final Rect? overlayRect;
   final Offset? anchor;
+  final Map<String, ZaeClip> clips;
+  final List<ZaeFrame> crownSnow;
 }
 
 class ZaeManifest {
@@ -34,8 +55,11 @@ class ZaeManifest {
 
   final Map<String, ZaeAsset> assets;
 
-  static Future<ZaeManifest> load() async =>
-      parse(await rootBundle.loadString(location));
+  static Future<ZaeManifest> load() async {
+    final data = await rootBundle.load(location);
+    return parse(utf8.decode(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes)));
+  }
 
   static ZaeManifest parse(String json) {
     final value = jsonDecode(json);
@@ -107,8 +131,46 @@ class ZaeManifest {
           throw FormatException('Invalid overlay coordinates for $id');
         }
       }
-      assets[id] = ZaeAsset(id, '$prefix$id.webp', size,
-          List.unmodifiable(frames), overlay, anchor);
+      final clips = <String, ZaeClip>{};
+      var crownSnow = const <ZaeFrame>[];
+      if (metadata is Map && metadata['clips'] != null) {
+        final ranges = metadata['clips'];
+        if (ranges is! Map || ranges.isEmpty) {
+          throw FormatException('Invalid clip catalog for $id');
+        }
+        var end = 0;
+        for (final MapEntry(:key, :value) in ranges.entries) {
+          if (key is! String ||
+              value is! Map ||
+              value['start'] != end ||
+              value['count'] is! int ||
+              value['loop'] is! bool) {
+            throw FormatException('Invalid clip range for $id');
+          }
+          final count = value['count'] as int;
+          if (count < 2 || end + count > frames.length) {
+            throw FormatException('Incomplete clip $key for $id');
+          }
+          clips[key] = ZaeClip(
+              List.unmodifiable(frames.getRange(end, end + count)),
+              value['loop'] as bool);
+          end += count;
+        }
+        if (metadata['snowStart'] != end ||
+            frames.length - end != clips['idle']?.frames.length) {
+          throw FormatException('Missing crown snow frames for $id');
+        }
+        crownSnow = List.unmodifiable(frames.skip(end));
+      }
+      assets[id] = ZaeAsset(
+          id,
+          '$prefix$id.webp',
+          size,
+          List.unmodifiable(frames),
+          overlay,
+          anchor,
+          Map.unmodifiable(clips),
+          crownSnow);
     }
     if (assets.isEmpty) throw const FormatException('Empty ZAE manifest');
     return ZaeManifest._(Map.unmodifiable(assets));

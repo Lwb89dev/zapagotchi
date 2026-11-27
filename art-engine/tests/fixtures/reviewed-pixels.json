@@ -29,9 +29,39 @@
     "height": 54,
     "rgbaSha256": "c209347a563cb822c324bb4bcfd2263e28940bb3b9d71e22e3f227689a8c3695"
   },
-  "ostrich.adult.idle.east": {
-    "width": 249,
-    "height": 387,
-    "rgbaSha256": "2e61bd27f45a7d328ae54a0a0f7bb91ec06391aeeed15c5b721f393f53a123e1"
+  "ostrich.egg.rig.east": {
+    "width": 895,
+    "height": 938,
+    "rgbaSha256": "616ea9d1e3ade6ec5a37218c253e67b4141773d7ee66876a59e8c50f384a8d66"
+  },
+  "ostrich.shell-chick.rig.east": {
+    "width": 1118,
+    "height": 1192,
+    "rgbaSha256": "57b5440c759c7229aa4d4007d2e7afb3fd5493013f0cede7a4fd5ae8604ed288"
+  },
+  "ostrich.chick.rig.east": {
+    "width": 1208,
+    "height": 1269,
+    "rgbaSha256": "b117d548f958df1c0516c29e17eaff9ad95cd3e7dcb08c1f678f9d3ea67ef6c4"
+  },
+  "ostrich.pullet.rig.east": {
+    "width": 1312,
+    "height": 1418,
+    "rgbaSha256": "969810e48ab61976db935389801a11b4e0fcba9e2ad0451ef26461f9292525a4"
+  },
+  "ostrich.young-ostrich.rig.east": {
+    "width": 1440,
+    "height": 1547,
+    "rgbaSha256": "1286b76f4acc0783028533a26e2231d3101fa5dbe47be5241ee57bfb559ffb04"
+  },
+  "ostrich.mature-ostrich.rig.east": {
+    "width": 1534,
+    "height": 1611,
+    "rgbaSha256": "5ca9ccddeec0a30e14c1320c6c48ff7f1326b9cb960f7d0ba434525f9845ec67"
+  },
+  "ostrich.bitcoin-ostrich.rig.east": {
+    "width": 1534,
+    "height": 1599,
+    "rgbaSha256": "0e61e74d2fcee700f190286e882fe7e3cead9f1809ca7ff71261b33dd7cae954"
   }
 }

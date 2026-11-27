@@ -84,14 +84,42 @@ void main() {
     final crystal = HabitatKind.forest.objects.last;
     controller.visit(crystal);
     expect(controller.activeObject, same(crystal));
-    await _advance(tester, SceneController.moveDuration + _frame * 2);
+    final walking = controller.pose(controller.layout!);
+    expect(walking.clip, anyOf(PetClip.walk, PetClip.run));
+    expect(walking.foot.dy, walking.ground);
+    await _advance(tester, controller.traversalDuration + _frame * 2);
     final pose = controller.pose(controller.layout!);
     expect(pose.sheet, contains('interactions30'));
-    await _advance(tester, SceneController.interactionDuration);
+    expect(pose.clip, PetClip.sniff);
+    for (final next in [PetClip.peck, PetClip.wingTouch, PetClip.footTouch]) {
+      await _advance(tester, const Duration(milliseconds: 1500));
+      expect(controller.pose(controller.layout!).clip, next);
+    }
+    await _advance(tester, const Duration(milliseconds: 1500));
     expect(controller.activeObject, isNull);
     expect(controller.isTicking, isFalse);
     final standing = controller.pose(controller.layout!);
     expect(standing.sheet, PetSprites.main(EvolutionStage.youngOstrich));
+    controller.dispose();
+  });
+
+  testWidgets('all play gestures can be called in one spot', (tester) async {
+    final controller = _controller(size);
+    final original = controller.pose(controller.layout!);
+    for (final clip in [
+      PetClip.cheer,
+      PetClip.jump,
+      PetClip.tuck,
+      PetClip.teleport,
+      PetClip.ninja
+    ]) {
+      controller.tickle();
+      final pose = controller.pose(controller.layout!);
+      expect(pose.clip, clip);
+      expect(pose.foot, original.foot);
+      await _advance(tester, SceneController.moveDuration + _frame * 2);
+      expect(controller.pose(controller.layout!).clip, PetClip.idle);
+    }
     controller.dispose();
   });
 
@@ -139,9 +167,12 @@ void main() {
   testWidgets('snow settles on the props and slides off a moving pet',
       (tester) async {
     final controller = _controller(size, weather: WeatherKind.snow);
-    await _advance(tester, const Duration(seconds: 5));
-    expect(controller.snowOnProps, closeTo(.5, .05));
+    await _advance(tester, const Duration(milliseconds: 4460));
+    expect(controller.snowOnProps, closeTo(.45, .05));
     expect(controller.snowOnPet, greaterThan(.9));
+    await _advance(tester, const Duration(milliseconds: 700));
+    expect(controller.pose(controller.layout!).clip, PetClip.shake);
+    expect(controller.snowOnPet, 0);
     controller.tickle();
     expect(controller.snowOnPet, 0);
     controller.dispose();

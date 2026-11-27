@@ -60,6 +60,26 @@ class SpriteSheet {
 /// The three object interactions, played in order after reaching a prop.
 enum PetInteraction { sniff, wingTouch, footTouch }
 
+enum PetClip {
+  idle('idle'),
+  walk('walk'),
+  run('run'),
+  sleep('sleep'),
+  peck('peck'),
+  sniff('sniff'),
+  wingTouch('wing-touch'),
+  footTouch('foot-touch'),
+  jump('jump'),
+  tuck('tuck'),
+  teleport('teleport'),
+  ninja('ninja'),
+  shake('shake'),
+  cheer('cheer');
+
+  const PetClip(this.assetKey);
+  final String assetKey;
+}
+
 abstract final class PetSprites {
   /// Main sheets are 4×4: walk, beak/wing, weather reaction, actions.
   static const mainRows = 4;

@@ -6,12 +6,13 @@ import { characterJobs } from './character.ts';
 import { compile, OUTPUT, validate, type Job } from './compiler.ts';
 import { forestJobs } from './forest.ts';
 import { materialMaps, materials, type MaterialId } from './materials.ts';
+import { ostrichJobs } from './ostrich.ts';
 import { review, studio } from './preview.ts';
 import { publishFlutter } from './publish.ts';
 
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   habitat: { type: 'string' }, character: { type: 'string' }, stage: { type: 'string' },
-  animation: { type: 'string' }, direction: { type: 'string' }, device: { type: 'string' },
+  animation: { type: 'string' }, direction: { type: 'string' }, device: { type: 'string' }, rig: { type: 'string' },
   seed: { type: 'string' }, size: { type: 'string' }, 'atlas-limit': { type: 'string' },
   materials: { type: 'boolean' }, props: { type: 'boolean' }, quick: { type: 'boolean' },
   'no-cache': { type: 'boolean' }, out: { type: 'string' }, port: { type: 'string' },
@@ -48,8 +49,9 @@ async function selectJobs(root: string) {
   const seed = integer(flags.seed, 21000000, 0, 0xffffffff);
   const direction = flags.direction ?? 'east';
   if (direction !== 'east' && direction !== 'west') throw new Error(`Invalid direction: ${direction}`);
-  const character = !!(flags.character || flags.stage || flags.animation || flags.direction || flags.size);
+  const character = !!(flags.character || flags.stage || flags.animation || flags.direction || flags.size || flags.rig);
   if (flags.character && flags.character !== 'ostrich') throw new Error(`Unknown character: ${flags.character}`);
+  if (flags.rig && !['pixel', 'blender'].includes(flags.rig)) throw new Error(`Unknown rig: ${flags.rig}`);
   if (flags.habitat && flags.habitat !== 'forest') throw new Error(`Unknown procedural habitat: ${flags.habitat}`);
   const all = !(character || flags.habitat || flags.props || flags.materials);
   const jobs: Job[] = [];
@@ -59,9 +61,13 @@ async function selectJobs(root: string) {
       flags.props && !flags.habitat && !all ? 'props' : 'both'));
   }
   if (character || all && !flags.quick) {
-    jobs.push(...await characterJobs({ root, seed, direction, animation: flags.animation, stage: flags.stage,
-      device: flags.device ?? 'CPU', atlasLimit: integer(flags['atlas-limit'], 1024, 128, 4096),
-      size: flags.size === undefined ? undefined : integer(flags.size, 128, 48, 256) }));
+    const blender = flags.rig === 'blender';
+    const options = { seed, direction, animation: flags.animation, stage: flags.stage,
+      atlasLimit: integer(flags['atlas-limit'], blender ? 1024 : 2048, 128, 4096),
+      size: flags.size === undefined ? undefined : integer(flags.size, 192, 48, 256) } as const;
+    jobs.push(...blender
+      ? await characterJobs({ ...options, root, device: flags.device ?? 'CPU' })
+      : ostrichJobs(options));
   }
   return jobs;
 }

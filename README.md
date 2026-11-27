@@ -65,10 +65,20 @@ python3 tool/generate_sprite_atlas.py   # needs Pillow, NumPy and SciPy
 flutter test test/scene_assets_test.dart
 ```
 
-## Procedural art preview
+## Procedural character art
 
-The experimental [Zapagotchi Art Engine](art-engine/README.md) compiles an
-adult ostrich rig and the forest from source. Run with
-`--dart-define=ZAE_EXPERIMENTAL=true` to see the procedural art for eligible
-scenes and stages. See the [migration status](docs/art-engine/MIGRATION_PLAN.md)
-for scope, validation and the remaining work.
+On Android, the [JavaScript scene](android/app/src/main/assets/scene/) draws
+all 14 habitats, their 42 interactive objects and the seven articulated
+evolution stages on Canvas. Each habitat's four depth levels, props and
+crossings share the coordinates used for navigation. The APK includes the
+scene source and has no background, object or pet sprite assets.
+
+```sh
+node --test tool/scene_js_test.mjs
+flutter build apk --debug --dart-define=ZAPAGOTCHI_DEBUG_UNLOCKS=true
+```
+
+The other Flutter platforms use atlases from the
+[Zapagotchi Art Engine](art-engine/README.md). On those platforms, use
+`--dart-define=ZAE_EXPERIMENTAL=true` to preview the procedural forest, or
+`--dart-define=ZAE_PIXEL_RIG=false` to compare with the original character art.

@@ -1,7 +1,7 @@
 name: zapagotchi
 description: A tiny living habitat for your Nostr activity.
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.1.0+6
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -21,27 +21,45 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # Only the bitmaps the scene draws are bundled. The authored originals, the
-  # legacy single-image habitats and unused FX stay in the repository for
-  # reference; test/scene_assets_test.dart fails if this list drifts.
+  # Android draws the scene from its bundled JavaScript source.
   assets:
-    - assets/zae/
-    - assets/32bit/fx/teleport-burst.png
-    - assets/32bit/fx/ninja-dust.png
-    - assets/32bit/habitats/hd2d/forest/
-    - assets/32bit/habitats/hd2d/meadow/
-    - assets/32bit/habitats/hd2d/dunes/
-    - assets/32bit/habitats/hd2d/city/
-    - assets/32bit/habitats/hd2d/mediterranean/
-    - assets/32bit/habitats/hd2d/alpine-village/
-    - assets/32bit/habitats/hd2d/mill-kitchen/
-    - assets/32bit/habitats/hd2d/cliff-castle/
-    - assets/32bit/habitats/hd2d/hellenic-sanctuary/
-    - assets/32bit/habitats/hd2d/moonlit-fair/
-    - assets/32bit/habitats/hd2d/london-riverside/
-    - assets/32bit/habitats/hd2d/tuscan-vineyard/
-    - assets/32bit/habitats/hd2d/andean-citadel/
-    - assets/32bit/habitats/hd2d/paris-terrace/
-    - assets/32bit/objects/
-    - assets/32bit/sprites/sheets/
-    - assets/32bit/sprites/interactions30/
+    - path: assets/zae/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/fx/teleport-burst.png
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/fx/ninja-dust.png
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/forest/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/meadow/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/dunes/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/city/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/mediterranean/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/alpine-village/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/mill-kitchen/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/cliff-castle/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/hellenic-sanctuary/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/moonlit-fair/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/london-riverside/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/tuscan-vineyard/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/andean-citadel/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/habitats/hd2d/paris-terrace/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/objects/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/sprites/sheets/
+      platforms: [ios, linux, macos, web, windows]
+    - path: assets/32bit/sprites/interactions30/
+      platforms: [ios, linux, macos, web, windows]

@@ -62,6 +62,53 @@ void main() {
     expect(find.text('Si illumina al tramonto'), findsOneWidget);
   });
 
+  testWidgets('Android debug unlocks expose rewards and evolution previews',
+      (tester) async {
+    const unlocks = bool.fromEnvironment('ZAPAGOTCHI_DEBUG_UNLOCKS');
+    await _enterHabitat(tester);
+    await tester.tap(find.text('Decora'));
+    await tester.pump();
+    expect(find.byIcon(Icons.lock_rounded),
+        unlocks ? findsNothing : findsNWidgets(2));
+    if (unlocks) {
+      for (final reward in ['Ghirlanda solare', 'Piccolo stagno']) {
+        await tester.tap(find.text(reward));
+        await tester.pump();
+        expect(
+            tester
+                .widget<ListTile>(find.widgetWithText(ListTile, reward))
+                .selected,
+            isTrue);
+      }
+    }
+    await tester.tap(find.byTooltip('Chiudi'));
+    await tester.pump();
+    await tester.tap(find.text('Pet'));
+    await tester.pump();
+    final preview = find.text('Anteprima evoluzione');
+    expect(preview, unlocks ? findsOneWidget : findsNothing);
+    if (!unlocks) return;
+
+    await tester.tap(preview);
+    await tester.pumpAndSettle();
+    final lastStage = find.text('Struzzo leggenda');
+    await tester.scrollUntilVisible(lastStage, 160,
+        scrollable: find.descendant(
+            of: find.byType(ListView), matching: find.byType(Scrollable)));
+    await tester.tap(lastStage);
+    await tester.pumpAndSettle();
+    final scene = find.byType(PixelHabitatScene);
+    expect(tester.widget<PixelHabitatScene>(scene).stage,
+        EvolutionStage.bitcoinOstrich);
+    expect(find.text('0 XP totali'), findsOneWidget);
+
+    await tester.tap(preview);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Progressione normale'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<PixelHabitatScene>(scene).stage, EvolutionStage.egg);
+  });
+
   testWidgets('back closes the open panel before leaving', (tester) async {
     await _enterHabitat(tester);
     await tester.tap(find.text('Diario'));

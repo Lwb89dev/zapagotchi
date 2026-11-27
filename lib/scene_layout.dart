@@ -33,12 +33,6 @@ class SceneLayout {
   /// The pet never grows past 310 logical pixels, even on tablets.
   double get basePetHeight => math.min(size.height * .37, 310.0);
 
-  /// Gap between a visited prop and the pet, as a fraction of the scene
-  /// width. It scales with the overlay so the pet stands beside the prop
-  /// whatever the crop.
-  double get standOffset =>
-      size.width == 0 ? 0 : .13 * propRect.width / size.width;
-
   Offset anchorOf(HabitatObjectDefinition object) => Offset(
       propRect.left + propRect.width * object.x,
       propRect.top + propRect.height * object.y);
@@ -47,6 +41,22 @@ class SceneLayout {
   late final List<Offset> anchors = [
     for (final object in habitat.objects) anchorOf(object),
   ];
+
+  late final List<HabitatObjectDefinition> depthOrderedObjects = [
+    ...habitat.objects
+  ]..sort((a, b) {
+      final depth = a.y.compareTo(b.y);
+      return depth == 0 ? a.id.compareTo(b.id) : depth;
+    });
+
+  Rect propBoundsOf(HabitatObjectDefinition object) {
+    final bounds = object.bounds;
+    return Rect.fromLTRB(
+        propRect.left + bounds.left * propRect.width,
+        propRect.top + bounds.top * propRect.height,
+        propRect.left + bounds.right * propRect.width,
+        propRect.top + bounds.bottom * propRect.height);
+  }
 
   /// [anchorOf] as a fraction of the scene: the space of the pet and lanes.
   Offset relativeAnchorOf(HabitatObjectDefinition object) {

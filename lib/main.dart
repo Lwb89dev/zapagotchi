@@ -2,15 +2,24 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'javascript_habitat_scene.dart';
 import 'nostr/nostr_activity.dart';
 import 'nostr/nostr_service.dart';
 import 'pixel_habitat_scene.dart';
 import 'scene_controller.dart';
 import 'scene_model.dart';
+
+bool get _debugUnlocks =>
+    kDebugMode &&
+    !kIsWeb &&
+    const bool.fromEnvironment('ZAPAGOTCHI_DEBUG_UNLOCKS') &&
+    defaultTargetPlatform == TargetPlatform.android;
 
 void main() => runApp(const ZapagotchiApp());
 
@@ -77,9 +86,9 @@ class _HabitatScreenState extends State<HabitatScreen>
     with SingleTickerProviderStateMixin {
   static const _profileRefreshInterval = Duration(minutes: 5);
 
-  late final SceneController _scene = SceneController(
-      vsync: this,
-      canWander: () => !_showWelcome && !_showSettings && !_showNpubSheet);
+  SceneController? _legacyScene;
+  SceneController get _scene => _legacyScene ??= SceneController(
+      vsync: this, canWander: () => !_showWelcome && !_overlayOpen);
   late final AppLifecycleListener _lifecycle;
   final NostrService _nostrService = NostrService();
   Timer? _profileRefreshTimer;
@@ -102,6 +111,7 @@ class _HabitatScreenState extends State<HabitatScreen>
   bool _syncing = false;
   int _syncGeneration = 0;
   int _interactionXp = 0;
+  EvolutionStage? _previewStage;
 
   EvolutionProgress get _progress =>
       EvolutionProgress(_nostrActivity.experience + _interactionXp);
@@ -125,20 +135,20 @@ class _HabitatScreenState extends State<HabitatScreen>
   @override
   void dispose() {
     _lifecycle.dispose();
-    _scene.dispose();
+    _legacyScene?.dispose();
     _profileRefreshTimer?.cancel();
     _toastTimer?.cancel();
     super.dispose();
   }
 
   void _pause() {
-    _scene.pause();
+    _legacyScene?.pause();
     _profileRefreshTimer?.cancel();
     _profileRefreshTimer = null;
   }
 
   void _resume() {
-    _scene.resume();
+    _legacyScene?.resume();
     _startProfileRefresh();
   }
 
@@ -157,34 +167,71 @@ class _HabitatScreenState extends State<HabitatScreen>
     });
   }
 
-  void _tapPet() {
-    _scene.tickle();
+  void _recordPetTap(PetMove move) {
     _taps++;
     _interactionXp += 2;
-    _showToast(switch (_taps % 4) {
-      0 => 'Solletico: agita davvero le ali e ride.',
-      1 => 'Sta saltellando felice davanti a te.',
-      2 => 'Eccì! Una piumetta gli è finita nel becco.',
+    _showToast(switch (move) {
+      PetMove.cheer => 'Sta saltellando felice davanti a te.',
+      PetMove.jump => 'Un salto e ricade sul sentiero.',
+      PetMove.somersault => 'Si raccoglie e fa una capriola.',
+      PetMove.teleport => 'Scompare in un lampo e ricompare lì vicino.',
+      PetMove.ninja => 'Si acquatta in una nuvola di polvere.',
       _ => 'Ti ha visto: ora si gira e ti studia.',
     });
   }
 
-  void _longPressPet() =>
+  void _recordRetreat() =>
       _showToast('Troppo a lungo! $_petName si innervosisce e si allontana.');
 
   void _tapEmpty() =>
       _showToast('Il vento muove il piccolo mondo di $_petName.');
 
-  void _tapObject(HabitatObjectDefinition object) {
-    _scene.visit(object);
+  void _recordObjectTap(HabitatObjectDefinition object) {
     _interactionXp += 1;
     _showToast('${object.icon} ${object.feedbackFor(_petName)}');
   }
 
-  void _changePetDepth(int depth) {
-    _scene.moveToLane(depth);
+  void _recordDepth(int depth) {
     _showToast('$_petName si sposta sul livello ${depth + 1} del sentiero.',
         duration: const Duration(seconds: 2));
+  }
+
+  Widget _buildHabitat(EvolutionStage stage) {
+    if (JavaScriptHabitatScene.isSupported) {
+      return JavaScriptHabitatScene(
+        habitat: _habitat,
+        dayPhase: _dayPhase,
+        weather: _weather,
+        stage: stage,
+        wander: !_showWelcome && !_overlayOpen,
+        onPet: _recordPetTap,
+        onRetreat: _recordRetreat,
+        onObject: _recordObjectTap,
+        onDepth: _recordDepth,
+        onEmpty: _tapEmpty,
+      );
+    }
+    return PixelHabitatScene(
+      controller: _scene,
+      habitat: _habitat,
+      dayPhase: _dayPhase,
+      weather: _weather,
+      stage: stage,
+      onPetTap: () => _recordPetTap(_scene.tickle()),
+      onPetLongPress: () {
+        _scene.retreat();
+        _recordRetreat();
+      },
+      onObjectTap: (object) {
+        _scene.visit(object);
+        _recordObjectTap(object);
+      },
+      onDepthChange: (depth) {
+        _scene.moveToLane(depth);
+        _recordDepth(depth);
+      },
+      onEmptyTap: _tapEmpty,
+    );
   }
 
   /// Back closes the topmost sheet before it may leave the app.
@@ -221,6 +268,21 @@ class _HabitatScreenState extends State<HabitatScreen>
               },
             ));
   }
+
+  void _showEvolutionPreview() => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (context) => _ChoiceSheet<EvolutionStage?>(
+          title: 'Anteprima evoluzione',
+          values: const [null, ...EvolutionStage.values],
+          selected: _previewStage,
+          label: (stage) => stage?.title ?? 'Progressione normale',
+          onSelected: (stage) {
+            setState(() => _previewStage = stage);
+            Navigator.pop(context);
+          },
+        ),
+      );
 
   void _showHabitatPicker() {
     showModalBottomSheet<void>(
@@ -360,7 +422,8 @@ class _HabitatScreenState extends State<HabitatScreen>
   @override
   Widget build(BuildContext context) {
     final progress = _progress;
-    final evolution = progress.stage;
+    final evolution =
+        _debugUnlocks ? _previewStage ?? progress.stage : progress.stage;
     return PopScope(
       canPop: !_overlayOpen,
       onPopInvokedWithResult: (didPop, _) {
@@ -370,19 +433,7 @@ class _HabitatScreenState extends State<HabitatScreen>
         body: SafeArea(
           bottom: false,
           child: Stack(children: [
-            Positioned.fill(
-              child: PixelHabitatScene(
-                  controller: _scene,
-                  habitat: _habitat,
-                  dayPhase: _dayPhase,
-                  weather: _weather,
-                  stage: evolution,
-                  onPetTap: _tapPet,
-                  onPetLongPress: _longPressPet,
-                  onObjectTap: _tapObject,
-                  onDepthChange: _changePetDepth,
-                  onEmptyTap: _tapEmpty),
-            ),
+            Positioned.fill(child: _buildHabitat(evolution)),
             _TopMood(
                 status: _syncing
                     ? 'Sto ascoltando…'
@@ -402,6 +453,9 @@ class _HabitatScreenState extends State<HabitatScreen>
                   onClose: () => setState(() => _tab = HabitatTab.habitat),
                   onRename: _showRename,
                   onPersonality: _showPersonalityPicker,
+                  previewStage: _previewStage,
+                  onEvolutionPreview:
+                      _debugUnlocks ? _showEvolutionPreview : null,
                   onDecoration: _selectDecoration),
             if (_showWelcome)
               _OnboardingOverlay(
@@ -810,6 +864,8 @@ class _ContextPanel extends StatelessWidget {
       required this.onClose,
       required this.onRename,
       required this.onPersonality,
+      required this.previewStage,
+      required this.onEvolutionPreview,
       required this.onDecoration});
   final HabitatTab tab;
   final String petName;
@@ -821,6 +877,8 @@ class _ContextPanel extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onRename;
   final VoidCallback onPersonality;
+  final EvolutionStage? previewStage;
+  final VoidCallback? onEvolutionPreview;
   final void Function(String title, bool unlocked) onDecoration;
   @override
   Widget build(BuildContext context) {
@@ -830,6 +888,8 @@ class _ContextPanel extends StatelessWidget {
       HabitatTab.decorations => 'Piccole cose',
       _ => 'Habitat'
     };
+    final wreathUnlocked = _debugUnlocks || taps > 2;
+    final pondUnlocked = _debugUnlocks || taps > 5;
     return Positioned.fill(
         child: ColoredBox(
             color: const Color(0x55332A4C),
@@ -848,6 +908,13 @@ class _ContextPanel extends StatelessWidget {
                             style: TextStyle(color: Color(0xFF756A81))),
                         const SizedBox(height: 18),
                         _EvolutionProgress(progress: progress),
+                        if (onEvolutionPreview != null)
+                          _SettingRow(
+                              icon: Icons.science_outlined,
+                              label: 'Anteprima evoluzione',
+                              detail: previewStage?.shortTitle ??
+                                  'Progressione normale',
+                              onTap: onEvolutionPreview),
                         const SizedBox(height: 8),
                         _DiaryLine(
                             icon: Icons.favorite_rounded,
@@ -895,18 +962,18 @@ class _ContextPanel extends StatelessWidget {
                             icon: Icons.wb_sunny_rounded,
                             title: 'Ghirlanda solare',
                             detail: 'Si illumina al tramonto',
-                            unlocked: taps > 2,
+                            unlocked: wreathUnlocked,
                             selected: selectedDecoration == 'Ghirlanda solare',
-                            onTap: () =>
-                                onDecoration('Ghirlanda solare', taps > 2)),
+                            onTap: () => onDecoration(
+                                'Ghirlanda solare', wreathUnlocked)),
                         _DecorationTile(
                             icon: Icons.water_rounded,
                             title: 'Piccolo stagno',
                             detail: 'Si sblocca esplorando',
-                            unlocked: taps > 5,
+                            unlocked: pondUnlocked,
                             selected: selectedDecoration == 'Piccolo stagno',
                             onTap: () =>
-                                onDecoration('Piccolo stagno', taps > 5)),
+                                onDecoration('Piccolo stagno', pondUnlocked)),
                       ] else
                         const Text('Qui il mondo cresce con te.',
                             style: TextStyle(color: Color(0xFF756A81))),

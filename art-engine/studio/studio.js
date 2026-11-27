@@ -80,7 +80,8 @@ function render() {
   const referenceCanvas = right.getContext('2d');
   referenceCanvas.imageSmoothingEnabled = false;
   if (frame) {
-    referenceCanvas.drawImage(reference, 0, 0, 315, 315, 0, 0, w, h);
+    referenceCanvas.drawImage(reference, 0, 0,
+      reference.naturalWidth / 4, reference.naturalHeight / 4, 0, 0, w, h);
   } else {
     const ratio = Math.min(w / reference.naturalWidth, h / reference.naturalHeight);
     const width = reference.naturalWidth * ratio;
@@ -108,7 +109,9 @@ async function select() {
   control('status').textContent = '';
   const current = asset;
   const forest = current.id === 'habitat.forest.backdrop';
-  const comparison = current.type === 'animation' ? 'character'
+  const comparison = current.type === 'animation'
+    ? (current.metadata?.stage && current.metadata.stage !== 'adult'
+      ? 'character-' + current.metadata.stage : 'character')
     : current.type === 'habitat' ? 'forest' : current.type === 'prop' ? 'props' : null;
   const [art, original] = await Promise.all([
     readImage('/' + current.path), comparison ? readImage('/reference/' + comparison) : null,

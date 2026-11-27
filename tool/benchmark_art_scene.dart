@@ -279,6 +279,7 @@ class _ProfileSceneState extends State<_ProfileScene>
         weather: _weather,
         stage: EvolutionStage.matureOstrich,
         useProceduralArt: widget.procedural,
+        useCharacterRig: widget.procedural,
         onArtReady: () {
           if (!_art.isCompleted) _art.complete();
         },

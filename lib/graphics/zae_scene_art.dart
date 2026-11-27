@@ -9,6 +9,13 @@ import '../scene_model.dart';
 import 'texture_cache.dart';
 import 'zae_manifest.dart';
 
+typedef ZaePetFrame = ({
+  ZaeTexture texture,
+  ZaeFrame frame,
+  ZaeFrame? crown,
+  double scale,
+});
+
 /// Owns images for the procedural slice and hands them to the existing painters.
 class ZaeSceneArt extends ChangeNotifier {
   ZaeSceneArt({TextureCache? cache, Future<ZaeManifest> Function()? manifest})
@@ -25,35 +32,25 @@ class ZaeSceneArt extends ChangeNotifier {
     'effect.forest.snow.hollow-log',
     'effect.forest.snow.forest-crystal',
   ];
-  static const _adultClips = [
-    'idle',
-    'sniff',
-    'wing-touch',
-    'foot-touch',
-    'jump',
-    'tuck',
-    'shake',
-  ];
-  static const _adultPrefix = 'ostrich.adult.';
-
   final TextureCache _cache;
   final Future<ZaeManifest> Function() _loadManifest;
   Future<ZaeManifest>? _manifest;
   int _forestRequest = 0;
-  int _adultRequest = 0;
+  int _characterRequest = 0;
   bool _wantsForest = false;
-  bool _wantsAdult = false;
+  EvolutionStage? _requestedStage;
+  EvolutionStage? _shownStage;
   bool _disposed = false;
   bool forestFailed = false;
-  bool adultFailed = false;
+  bool characterFailed = false;
   List<ZaeTexture> forest = const [];
-  final _clips = <String, ZaeTexture>{};
   final _snow = <String, ZaeTexture>{};
-  ZaeTexture? _snowOnAdult;
+  ZaeTexture? _character;
 
-  bool get adultReady => _clips.length == _adultClips.length;
+  bool get characterReady =>
+      _character != null && _shownStage == _requestedStage;
 
-  void load({required bool forestEnabled, required bool adultEnabled}) {
+  void load({required bool forestEnabled, required EvolutionStage? stage}) {
     if (forestEnabled != _wantsForest) {
       _wantsForest = forestEnabled;
       forestFailed = false;
@@ -72,22 +69,23 @@ class ZaeSceneArt extends ChangeNotifier {
         _cache.clearUnused();
       }
     }
-    if (adultEnabled != _wantsAdult) {
-      _wantsAdult = adultEnabled;
-      adultFailed = false;
-      final request = ++_adultRequest;
-      if (adultEnabled) {
-        unawaited(_loadAdult(request));
-      } else {
-        for (final texture in _clips.values) {
-          texture.dispose();
-        }
-        _clips.clear();
-        _snowOnAdult?.dispose();
-        _snowOnAdult = null;
-        _cache.clearUnused();
+    if (stage != _requestedStage) {
+      _requestedStage = stage;
+      characterFailed = false;
+      final request = ++_characterRequest;
+      if (stage == null) {
+        _releaseCharacter();
+      } else if (stage != _shownStage) {
+        unawaited(_loadCharacter(stage, request));
       }
     }
+  }
+
+  void _releaseCharacter() {
+    _character?.dispose();
+    _character = null;
+    _shownStage = null;
+    _cache.clearUnused();
   }
 
   Future<List<ZaeTexture>> _group(Iterable<String> ids) async {
@@ -107,7 +105,9 @@ class ZaeSceneArt extends ChangeNotifier {
         final lease = await _cache.acquire(asset.path);
         if (lease.image.width != asset.size.width ||
             lease.image.height != asset.size.height ||
-            (id.startsWith(_adultPrefix) && asset.frames.isEmpty) ||
+            (id.startsWith('ostrich.') &&
+                PetClip.values
+                    .any((clip) => !asset.clips.containsKey(clip.assetKey))) ||
             (id.startsWith('prop.') && asset.overlayRect == null)) {
           lease.dispose();
           throw FormatException('ZAE texture does not match $id');
@@ -158,91 +158,59 @@ class ZaeSceneArt extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _loadAdult(int request) async {
+  Future<void> _loadCharacter(EvolutionStage stage, int request) async {
     try {
-      final loaded = await _group([
-        ..._adultClips.map((clip) => '$_adultPrefix$clip.east'),
-        'effect.ostrich.adult.snow.east',
-      ]);
-      if (_disposed || request != _adultRequest) {
-        for (final texture in loaded) {
-          texture.dispose();
-        }
+      final loaded =
+          (await _group(['ostrich.${stage.assetKey}.rig.east'])).single;
+      if (_disposed || request != _characterRequest) {
+        loaded.dispose();
         if (!_disposed) _cache.clearUnused();
         return;
       }
-      for (var index = 0; index < _adultClips.length; index++) {
-        _clips[_adultClips[index]] = loaded[index];
-      }
-      _snowOnAdult = loaded.last;
+      _releaseCharacter();
+      _character = loaded;
+      _shownStage = stage;
     } catch (error) {
-      if (_disposed || request != _adultRequest) return;
-      adultFailed = true;
-      debugPrint('Unable to load procedural adult: $error');
+      if (_disposed || request != _characterRequest) return;
+      _releaseCharacter();
+      characterFailed = true;
+      debugPrint('Unable to load procedural ${stage.assetKey}: $error');
     }
     notifyListeners();
   }
 
-  ({ZaeTexture texture, ZaeFrame frame, double scale})? pose(PetPose pose) {
-    final idle = _clips['idle'];
-    if (idle == null) return null;
-    final sheet = PetSprites.sheet(pose.sheet);
-    final index = sheet.frames.indexOf(pose.frame);
-    final main = pose.sheet == PetSprites.main(EvolutionStage.matureOstrich);
-    var clip = 'idle';
-    var progress = 0.0;
-    if (pose.move != null && pose.travel < .99) {
-      clip = pose.move == PetMove.jump ? 'jump' : 'tuck';
-      progress = pose.travel;
-    } else if (!main) {
-      for (final action in PetInteraction.values) {
-        if (pose.sheet ==
-            PetSprites.interaction(EvolutionStage.matureOstrich, action)) {
-          clip = switch (action) {
-            PetInteraction.sniff => 'sniff',
-            PetInteraction.wingTouch => 'wing-touch',
-            PetInteraction.footTouch => 'foot-touch',
-          };
-          progress = index / (sheet.frames.length - 1);
-          break;
-        }
-      }
-    } else if (index >= 8 && index <= 11) {
-      clip = 'shake';
-      progress = (index - 8) / 3;
-    }
-    final selected = _clips[clip] ?? idle;
-    final frames = selected.asset.frames;
-    final frame = frames[(progress * (frames.length - 1)).round()];
-    final standing = idle.asset.frames.first;
+  ZaePetFrame? pose(PetPose pose) {
+    final texture = _character;
+    final stage = _shownStage;
+    if (texture == null || stage == null) return null;
+    final idle = texture.asset.clips[PetClip.idle.assetKey]!;
+    final selected = texture.asset.clips[pose.clip.assetKey]!;
+    final index = selected.indexAt(pose.clipTimeMs);
+    final standing = idle.frames.first;
     final referenceHeight = standing.pivot.dy - standing.offset.dy;
     if (referenceHeight <= 0) return null;
-    final legacyHeight =
-        PetSprites.sheet(PetSprites.main(EvolutionStage.matureOstrich))
-            .referenceHeight;
-    final scale = legacyHeight *
-        PetSprites.scaleFor(PetSprites.main(EvolutionStage.matureOstrich),
-            EvolutionStage.matureOstrich, pose.height) /
-        referenceHeight;
-    return (texture: selected, frame: frame, scale: scale);
+    final main = PetSprites.main(stage);
+    final height = PetSprites.sheet(main).referenceHeight *
+        PetSprites.scaleFor(main, stage, pose.height);
+    return (
+      texture: texture,
+      frame: selected.frames[index],
+      crown: identical(selected, idle) ? texture.asset.crownSnow[index] : null,
+      scale: height / referenceHeight,
+    );
   }
 
   ZaeTexture? snowFor(ZaeTexture prop) => _snow[prop.asset.id];
-
-  ZaeTexture? crownSnow(ZaeFrame frame) =>
-      identical(frame, _clips['idle']?.asset.frames.first)
-          ? _snowOnAdult
-          : null;
 
   void memoryPressure() => _cache.clearUnused();
 
   @override
   void dispose() {
     _disposed = true;
-    for (final texture in [...forest, ..._clips.values, ..._snow.values]) {
+    for (final texture in [...forest, ..._snow.values]) {
       texture.dispose();
     }
-    _snowOnAdult?.dispose();
+    _character?.dispose();
     _cache.dispose();
     super.dispose();
   }

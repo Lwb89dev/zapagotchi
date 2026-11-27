@@ -5,6 +5,8 @@ import sharp from 'sharp';
 import { atomicWrite, loadManifest, outputPath, ROOT, type Asset } from './compiler.ts';
 import { Raster, rgb, rgba } from './raster.ts';
 import type { Frame } from './atlas.ts';
+import type { ClipRange } from './ostrich.ts';
+import { stages } from './ostrich_rig.ts';
 
 const references = {
   character: '../assets/32bit/sprites/sheets/zapagotchi-mature-ostrich.png',
@@ -12,6 +14,20 @@ const references = {
   props: '../assets/32bit/objects/forest.png',
 };
 const colors = [rgb('#241d31'), rgb('#2a2238')];
+const characterReferences = new Map(stages.map(stage => [`character-${stage}`,
+  `../assets/32bit/sprites/sheets/zapagotchi-${stage}.png`]));
+
+function previewAssets(assets: Asset[]): Asset[] {
+  return assets.flatMap(asset => {
+    if (!asset.metadata?.clips) return [asset];
+    const { clips, snowStart, ...metadata } = asset.metadata;
+    return Object.entries(clips as Record<string, ClipRange>).map(([clip, range]) => ({
+      ...asset, id: asset.id.replace('.rig.', `.${clip}.`), loop: range.loop,
+      frames: asset.frames!.slice(range.start, range.start + range.count),
+      metadata: { ...metadata, clip },
+    }));
+  });
+}
 
 function dark(width: number, height: number) {
   const canvas = new Raster(width, height);
@@ -79,7 +95,7 @@ export async function review(root: string) {
     await atomicWrite(join(out, 'props-contact-sheet.png'), await sheet.encode('png'));
   }
 
-  const clips = assets.filter(asset => asset.type === 'animation');
+  const clips = previewAssets(assets).filter(asset => asset.type === 'animation');
   for (const clip of clips) {
     const atlas = await load(clip);
     const frames = clip.frames!.map(frame => pose(atlas, frame));
@@ -97,7 +113,8 @@ export async function review(root: string) {
       .gif({ delay: clip.frames!.map(frame => frame.durationMs), loop: 0, effort: 3 }).toBuffer();
     await atomicWrite(join(out, clip.id + '.gif'), gif);
   }
-  const idle = clips.find(asset => asset.id.includes('.idle.east'));
+  const idle = clips.find(asset => asset.id === 'ostrich.mature-ostrich.idle.east' ||
+    asset.id === 'ostrich.adult.idle.east');
   if (idle) {
     const [first] = idle.frames!;
     const sheet = dark(640, 320);
@@ -129,7 +146,8 @@ export async function studio(root: string, port: number) {
         content = await readFile(join(ROOT, 'studio', file));
         mime = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html';
       } else if (route === '/manifest.json') {
-        content = await readFile(join(root, 'manifest.json'));
+        const manifest = await loadManifest(root);
+        content = Buffer.from(JSON.stringify({ ...manifest, assets: previewAssets(manifest.assets) }));
         mime = 'application/json';
       } else if (route.startsWith('/assets/')) {
         const manifest = await loadManifest(root);
@@ -139,8 +157,10 @@ export async function studio(root: string, port: number) {
         mime = asset.format === 'png' ? 'image/png' : 'image/webp';
       } else if (route.startsWith('/reference/')) {
         const name = route.slice('/reference/'.length);
-        if (!Object.hasOwn(references, name)) throw new Error('Unknown reference');
-        content = await readFile(join(ROOT, references[name as keyof typeof references]));
+        const path = characterReferences.get(name) ?? (Object.hasOwn(references, name)
+          ? references[name as keyof typeof references] : undefined);
+        if (!path) throw new Error('Unknown reference');
+        content = await readFile(join(ROOT, path));
         mime = 'image/png';
       } else {
         throw new Error('Unknown route');

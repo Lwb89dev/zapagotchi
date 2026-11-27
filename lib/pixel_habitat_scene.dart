@@ -31,6 +31,8 @@ class PixelHabitatScene extends StatefulWidget {
     required this.onDepthChange,
     required this.onEmptyTap,
     this.useProceduralArt = const bool.fromEnvironment('ZAE_EXPERIMENTAL'),
+    this.useCharacterRig =
+        const bool.fromEnvironment('ZAE_PIXEL_RIG', defaultValue: true),
     this.onArtReady,
   });
 
@@ -45,6 +47,7 @@ class PixelHabitatScene extends StatefulWidget {
   final ValueChanged<int> onDepthChange;
   final VoidCallback onEmptyTap;
   final bool useProceduralArt;
+  final bool useCharacterRig;
 
   /// Reports the frame in which all art for this scene configuration is ready.
   final VoidCallback? onArtReady;
@@ -62,8 +65,6 @@ class _PixelHabitatSceneState extends State<PixelHabitatScene>
 
   bool get _proceduralForest =>
       widget.useProceduralArt && widget.habitat == HabitatKind.forest;
-  bool get _proceduralAdult =>
-      widget.useProceduralArt && widget.stage == EvolutionStage.matureOstrich;
 
   @override
   void initState() {
@@ -79,7 +80,8 @@ class _PixelHabitatSceneState extends State<PixelHabitatScene>
     if (oldWidget.habitat != widget.habitat ||
         oldWidget.dayPhase != widget.dayPhase ||
         oldWidget.stage != widget.stage ||
-        oldWidget.useProceduralArt != widget.useProceduralArt) {
+        oldWidget.useProceduralArt != widget.useProceduralArt ||
+        oldWidget.useCharacterRig != widget.useCharacterRig) {
       _artReady = false;
     }
     _sync();
@@ -87,13 +89,19 @@ class _PixelHabitatSceneState extends State<PixelHabitatScene>
 
   void _sync() {
     widget.controller.configure(
-        habitat: widget.habitat, weather: widget.weather, stage: widget.stage);
-    _art.load(forestEnabled: _proceduralForest, adultEnabled: _proceduralAdult);
+        habitat: widget.habitat,
+        weather: widget.weather,
+        stage: widget.stage,
+        dayPhase: widget.dayPhase);
+    _art.load(
+        forestEnabled: _proceduralForest,
+        stage: widget.useCharacterRig ? widget.stage : null);
     _loadLegacy();
   }
 
   bool get _legacyHabitat => !_proceduralForest || _art.forestFailed;
-  bool get _legacyCharacter => !_proceduralAdult || _art.adultFailed;
+  bool get _legacyCharacter => !widget.useCharacterRig || _art.characterFailed;
+  bool get _useDepth => widget.useCharacterRig || _proceduralForest;
 
   void _loadLegacy() {
     _images.load(
@@ -116,7 +124,7 @@ class _PixelHabitatSceneState extends State<PixelHabitatScene>
         (_legacyCharacter
             ? PetSprites.allFor(widget.stage)
                 .every((asset) => _images.sprite(asset) != null)
-            : _art.adultReady) &&
+            : _art.characterReady) &&
         _images.teleport.image != null &&
         _images.ninja.image != null) {
       _artReady = true;
@@ -150,12 +158,20 @@ class _PixelHabitatSceneState extends State<PixelHabitatScene>
   /// Taps resolve in drawing order, front first: pet, props, lanes.
   void _handle(Offset point, SceneLayout layout, {required bool long}) {
     final pose = widget.controller.pose(layout);
+    final procedural = _art.pose(pose);
+    final bounds = procedural == null
+        ? pose.bounds
+        : pose.boundsOf(procedural.frame.place(procedural.scale));
+    final object = layout.objectAt(point);
+    final inFront =
+        _useDepth && object != null && layout.anchorOf(object).dy > pose.ground;
     final reach = 12.0 + pose.height * .05;
-    if (pose.bounds.inflate(reach).contains(point)) {
+    if (!inFront &&
+        pose.opacity > .2 &&
+        bounds.inflate(reach).contains(point)) {
       long ? widget.onPetLongPress() : widget.onPetTap();
       return;
     }
-    final object = layout.objectAt(point);
     if (object != null) {
       widget.onObjectTap(object);
       return;
@@ -173,9 +189,8 @@ class _PixelHabitatSceneState extends State<PixelHabitatScene>
         builder: (context, constraints) {
           final layout = SceneLayout(constraints.biggest, widget.habitat);
           widget.controller.layout = layout;
-          final light = _proceduralForest
-              ? ZaeLighting(widget.dayPhase, widget.weather)
-              : null;
+          final light =
+              _useDepth ? ZaeLighting(widget.dayPhase, widget.weather) : null;
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (details) =>
@@ -234,7 +249,7 @@ class _BackdropPainter extends CustomPainter {
           SceneLayout.coverRect(source.size, size), _pixelPaint);
     }
     final props = images.props.image;
-    if (props != null) {
+    if (props != null && lighting == null) {
       canvas.drawImageRect(
           props, _bitmapRect(props), layout.propRect, _pixelPaint);
     }
@@ -266,21 +281,12 @@ class _ActorPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final pose = controller.pose(layout);
+    final procedural = art.pose(pose);
     final lighting = art.forest.isEmpty ? null : light;
-    var prop = 2;
-    if (lighting != null) {
-      while (
-          prop < art.forest.length && _propY(art.forest[prop]) <= pose.ground) {
-        _paintProp(canvas, art.forest[prop++], lighting);
-      }
-    }
+    _paintProps(canvas, pose.ground, foreground: false, forestLight: lighting);
     _paintShadow(canvas, pose);
-    _paintPet(canvas, pose);
-    if (lighting != null) {
-      for (; prop < art.forest.length; prop++) {
-        _paintProp(canvas, art.forest[prop], lighting);
-      }
-    }
+    _paintPet(canvas, pose, procedural);
+    _paintProps(canvas, pose.ground, foreground: true, forestLight: lighting);
     _paintEffects(canvas, pose);
     weather.paint(
       canvas,
@@ -289,14 +295,57 @@ class _ActorPainter extends CustomPainter {
       seconds: controller.seconds,
       petFoot: pose.foot,
       petGround: pose.ground,
-      petBounds: pose.bounds,
+      petBounds: procedural == null
+          ? pose.bounds
+          : pose.boundsOf(procedural.frame.place(procedural.scale)),
       petMoving: controller.isMoving,
       snowOnProps: controller.snowOnProps,
       snowOnPet: controller.snowOnPet,
       anchors: layout.anchors,
       legacySnowOnProps: lighting == null,
-      legacySnowOnPet: !art.adultReady,
+      legacySnowOnPet: procedural == null,
     );
+  }
+
+  void _paintProps(Canvas canvas, double ground,
+      {required bool foreground, required ZaeLighting? forestLight}) {
+    if (forestLight != null) {
+      for (var index = 2; index < art.forest.length; index++) {
+        final texture = art.forest[index];
+        if ((_propY(texture) > ground) == foreground) {
+          _paintProp(canvas, texture, forestLight);
+        }
+      }
+      return;
+    }
+    final image = images.props.image;
+    if (light == null ||
+        image == null ||
+        images.props.path != layout.habitat.propsAsset) {
+      return;
+    }
+    final objects = layout.depthOrderedObjects;
+    for (var index = 0; index < objects.length; index++) {
+      final object = objects[index];
+      if ((layout.anchorOf(object).dy > ground) != foreground) continue;
+      final target = layout.propBoundsOf(object);
+      if (!target.overlaps(Offset.zero & layout.size)) continue;
+      final bounds = object.bounds;
+      final source = Rect.fromLTRB(
+          bounds.left * image.width,
+          bounds.top * image.height,
+          bounds.right * image.width,
+          bounds.bottom * image.height);
+      canvas.save();
+      // An edited overlay can have overlapping crop boxes. Assign those
+      // pixels to the nearest object so translucent edges are drawn once.
+      for (final nearer in objects.skip(index + 1)) {
+        canvas.clipRect(layout.propBoundsOf(nearer),
+            clipOp: ui.ClipOp.difference, doAntiAlias: false);
+      }
+      canvas.drawImageRect(image, source, target, _pixelPaint);
+      canvas.restore();
+    }
   }
 
   double _propY(ZaeTexture texture) =>
@@ -336,7 +385,9 @@ class _ActorPainter extends CustomPainter {
     final offset = lighting == null ? 0.0 : airborne * lighting.shadowDirection;
     final shadowWidth =
         lighting == null ? width : width * (1 + airborne * .004);
-    final opacity = lighting == null ? 112 : (122 - airborne * .66).round();
+    final opacity =
+        ((lighting == null ? 112 : 122 - airborne * .66) * pose.opacity)
+            .round();
     _shadow.color = Color.fromARGB(opacity, 32, 24, 45);
     canvas.drawOval(
         Rect.fromLTWH(pose.foot.dx + offset - shadowWidth / 2,
@@ -344,8 +395,7 @@ class _ActorPainter extends CustomPainter {
         _shadow);
   }
 
-  void _paintPet(Canvas canvas, PetPose pose) {
-    final procedural = art.pose(pose);
+  void _paintPet(Canvas canvas, PetPose pose, ZaePetFrame? procedural) {
     if (procedural != null) {
       _orient(canvas, pose);
       final lighting = light;
@@ -354,11 +404,12 @@ class _ActorPainter extends CustomPainter {
       final target = procedural.frame.place(procedural.scale);
       canvas.drawImageRect(
           procedural.texture.image, procedural.frame.source, target, _sprite);
-      final cap = art.crownSnow(procedural.frame);
+      final cap = procedural.crown;
       if (cap != null && !controller.isMoving && controller.snowOnPet > 0) {
         _snow.color = Color.fromRGBO(255, 255, 255, controller.snowOnPet);
         _snow.colorFilter = lighting?.ambient.colorFilter;
-        canvas.drawImageRect(cap.image, _bitmapRect(cap.image), target, _snow);
+        canvas.drawImageRect(procedural.texture.image, cap.source,
+            cap.place(procedural.scale), _snow);
       }
       _sprite.colorFilter = null;
       canvas.restore();
@@ -386,7 +437,11 @@ class _ActorPainter extends CustomPainter {
   void _orient(Canvas canvas, PetPose pose) {
     canvas.save();
     canvas.translate(pose.foot.dx, pose.foot.dy);
-    if (pose.rotation != 0) canvas.rotate(pose.rotation);
+    if (pose.rotation != 0) {
+      canvas.translate(0, pose.turnCenter);
+      canvas.rotate(pose.rotation);
+      canvas.translate(0, -pose.turnCenter);
+    }
     if (pose.facingLeft) canvas.scale(-1, 1);
   }
 
