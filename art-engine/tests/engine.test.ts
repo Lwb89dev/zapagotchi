@@ -81,7 +81,7 @@ test('compiler is reproducible, invalidates descendants and repairs corrupt outp
 });
 
 test('forest props lie within their existing overlay hit bounds', async () => {
-  for (const job of await forestJobs(21000000, 'props')) {
+  for (const job of (await forestJobs(21000000, 'props')).filter(entry => entry.type === 'prop')) {
     const draft = await job.render(new Map());
     const [x, y, w, h] = draft.metadata!.overlayRect as number[];
     const [left, top, right, bottom] = draft.metadata!.hitBounds as number[];

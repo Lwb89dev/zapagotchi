@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zapagotchi/graphics/zae_manifest.dart';
 import 'package:zapagotchi/pet_animation.dart';
 import 'package:zapagotchi/pixel_habitat_scene.dart';
 import 'package:zapagotchi/scene_layout.dart';
@@ -33,7 +34,12 @@ void main() {
         .listAssets()
         .where((asset) => asset.startsWith('assets/'))
         .toSet();
-    final needed = _sceneAssets();
+    final art = await ZaeManifest.load();
+    final needed = {
+      ..._sceneAssets(),
+      ZaeManifest.location,
+      ...art.assets.values.map((asset) => asset.path),
+    };
     expect(needed.difference(bundled), isEmpty, reason: 'missing assets');
     // Unused art stays in the repository but must not inflate the app.
     expect(bundled.difference(needed), isEmpty, reason: 'unused assets');

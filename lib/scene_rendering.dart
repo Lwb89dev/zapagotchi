@@ -53,6 +53,7 @@ class SceneWeather {
     required double snowOnProps,
     required double snowOnPet,
     required List<Offset> anchors,
+    bool legacySnowOnProps = true,
   }) {
     final tick = seconds / _cycleSeconds;
     switch (weather) {
@@ -71,15 +72,17 @@ class SceneWeather {
             canvas, size, weather, tick, petFoot, petGround, anchors);
     }
     if (weather != WeatherKind.snow) return;
-    _cap.color = Color.lerp(
-        const Color(0x00FFFFFF), const Color(0xE8FFF9FF), snowOnProps)!;
-    for (final anchor in anchors) {
-      canvas.drawOval(
-          Rect.fromCenter(
-              center: anchor - const Offset(0, 8),
-              width: 54 + snowOnProps * 20,
-              height: 10 + snowOnProps * 8),
-          _cap);
+    if (legacySnowOnProps) {
+      _cap.color = Color.lerp(
+          const Color(0x00FFFFFF), const Color(0xE8FFF9FF), snowOnProps)!;
+      for (final anchor in anchors) {
+        canvas.drawOval(
+            Rect.fromCenter(
+                center: anchor - const Offset(0, 8),
+                width: 54 + snowOnProps * 20,
+                height: 10 + snowOnProps * 8),
+            _cap);
+      }
     }
     if (petMoving || snowOnPet <= 0) return;
     _cap.color = Color.lerp(

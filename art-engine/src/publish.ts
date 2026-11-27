@@ -2,8 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { atomicWrite, outputPath, ROOT, validate } from './compiler.ts';
 
+const forestProps = ['mushroom-ring', 'hollow-log', 'forest-crystal'];
 const forest = ['habitat.forest.backdrop', 'habitat.forest.terrain',
-  'prop.forest.mushroom-ring', 'prop.forest.hollow-log', 'prop.forest.forest-crystal'];
+  ...forestProps.map(id => `prop.forest.${id}`),
+  ...forestProps.map(id => `effect.forest.snow.${id}`)];
 const clips = ['idle', 'sniff', 'wing-touch', 'foot-touch', 'jump', 'tuck', 'shake'];
 
 export async function publishFlutter(root: string) {

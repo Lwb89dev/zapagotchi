@@ -211,7 +211,7 @@ export function forestBackdrop(settings: Settings, seed: number) {
   for (let y = 0; y < size; y++) {
     const ny = y / size;
     for (let x = 0; x < size; x++) {
-      if (ny >= horizon) {
+      if (ny >= horizon + .045) {
         image.put(x, y, surfacePixel(seed, size, horizon, x, y));
         continue;
       }
@@ -226,6 +226,11 @@ export function forestBackdrop(settings: Settings, seed: number) {
           color = linearMix(color, layer === 2 ? pine : rgb('#54647b'),
             (layer + 1) * .13 + (1 - opening) * .18);
         }
+      }
+      if (ny > horizon - .032) {
+        const surface = surfacePixel(seed, size, horizon, x, y);
+        color = linearMix(color, [surface[0], surface[1], surface[2]],
+          smooth((ny - horizon + .032) / .077));
       }
       image.put(x, y, rgba(color));
     }
@@ -404,6 +409,12 @@ export function forestProp(prop: Prop, seed: number) {
       const ground = Math.min(y - 5, clip.y + clip.height - 5);
       const exit: Point = [x + 57, ground - 28];
       const face: Point = [x - 31, ground - 14];
+      sheet.polygon(curve([[x - 56, ground + 3], [x - 42, ground - 7],
+        [x + 10, ground - 10], [x + 61, ground - 18], [x + 68, ground - 4],
+        [x + 39, ground + 4], [x - 16, ground + 8]], 4), (px, py) => {
+        const bevel = .45 + valueNoise(seed, px / 6, py / 5) * .25;
+        return surface(seed, 'moss', px, py, bevel - (py - ground + 9) / 60);
+      });
       bark(sheet, [[face[0], face[1], 57], [x + 10, ground - 21, 54], [exit[0], exit[1], 43]],
         seed + 1, .52);
       const discs = Array.from({ length: 12 }, (_, i): Point => {
@@ -423,6 +434,11 @@ export function forestProp(prop: Prop, seed: number) {
       }
       fern(sheet, x + 39, ground - 2, 20, seed + 11, .48);
       fern(sheet, x - 45, ground + 1, 12, seed + 12, .53);
+      for (let i = 0; i < 14; i++) {
+        const px = x + random.range(-49, 69);
+        const py = ground + random.range(-8, 3);
+        pebble(sheet, px, py, random.range(2, 5), random.range(1, 2.5), seed + i + 16, .37);
+      }
     }
   });
   const bounds = sheet.bounds();
@@ -432,6 +448,31 @@ export function forestProp(prop: Prop, seed: number) {
   return { image, metadata: { anchor: prop.anchor, hitBounds: prop.bounds,
     overlayRect: [bounds.x / sheet.width, bounds.y / sheet.height,
       bounds.width / sheet.width, bounds.height / sheet.height], habitat: 'forest' } };
+}
+
+function settledSnow(prop: Raster, seed: number) {
+  const snow = new Raster(prop.width, prop.height);
+  const roof = new Int32Array(prop.width).fill(-1);
+  for (let x = 0; x < prop.width; x++) {
+    for (let y = 0; y < prop.height; y++) {
+      if (prop.get(x, y)[3] < 192) continue;
+      roof[x] = y;
+      break;
+    }
+  }
+  const shades = ['e7dced', 'aebedc', '7888ae'].map(rgb);
+  for (let x = 2; x < prop.width - 2; x++) {
+    const y = roof[x];
+    if (y < 0 || roof[x - 2] < 0 || roof[x + 2] < 0 ||
+        Math.abs(roof[x - 2] - y) > 3 || Math.abs(roof[x + 2] - y) > 3 ||
+        valueNoise(seed, x / 6, y / 5) < .30) continue;
+    const thickness = 1 + Math.floor(valueNoise(seed + 8, x / 9, y / 9) * 4);
+    for (let depth = 0; depth < thickness; depth++) {
+      const shade = depth ? depth === thickness - 1 ? 2 : 1 : 0;
+      snow.put(x, y + depth, rgba(shades[shade], depth ? 230 : 255));
+    }
+  }
+  return snow;
 }
 
 export async function forestJobs(seed?: number, mode: 'habitat' | 'props' | 'both' = 'both'): Promise<Job[]> {
@@ -448,9 +489,17 @@ export async function forestJobs(seed?: number, mode: 'habitat' | 'props' | 'bot
   }
   if (mode !== 'habitat') {
     for (const [index, prop] of settings.props.entries()) {
-      jobs.push({ id: `prop.forest.${prop.id}`, type: 'prop', sources, seed: actualSeed,
+      const id = `prop.forest.${prop.id}`;
+      const propSeed = hash(actualSeed, index);
+      jobs.push({ id, type: 'prop', sources, seed: actualSeed,
         config: { version: settings.version, prop }, async render() {
-          return forestProp(prop, hash(actualSeed, index));
+          return forestProp(prop, propSeed);
+        } });
+      jobs.push({ id: `effect.forest.snow.${prop.id}`, type: 'effect', sources,
+        dependsOn: [id], seed: actualSeed, config: { version: settings.version, prop },
+        async render() {
+          return { image: settledSnow(forestProp(prop, propSeed).image, propSeed),
+            metadata: { prop: prop.id } };
         } });
     }
   }

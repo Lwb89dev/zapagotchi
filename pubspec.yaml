@@ -25,6 +25,7 @@ flutter:
   # legacy single-image habitats and unused FX stay in the repository for
   # reference; test/scene_assets_test.dart fails if this list drifts.
   assets:
+    - assets/zae/
     - assets/32bit/fx/teleport-burst.png
     - assets/32bit/fx/ninja-dust.png
     - assets/32bit/habitats/hd2d/forest/

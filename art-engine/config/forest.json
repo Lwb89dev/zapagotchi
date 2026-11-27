@@ -3,7 +3,7 @@
   "seed": 21000000,
   "size": 480,
   "skyOpening": [0.69, 0.39],
-  "horizon": 0.52,
+  "horizon": 0.454,
   "trees": [
     { "x": 0.20, "y": 0.545, "height": 0.65, "width": 0.094, "tilt": 0.115, "shade": 0.52, "species": "lilac" },
     { "x": 0.98, "y": 0.572, "height": 0.61, "width": 0.061, "tilt": -0.19, "shade": 0.31, "species": "leaf" },
