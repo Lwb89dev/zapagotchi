@@ -3,6 +3,7 @@
 Run from any directory: python3 tool/audit_art_assets.py (requires Pillow).
 """
 import hashlib
+import io
 import json
 import re
 import subprocess
@@ -12,28 +13,36 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+BASELINE = "7409a03"
 PHASES = ("dawn", "morning", "noon", "afternoon", "sunset", "night")
 SUFFIXES = {".png", ".ico", ".webp", ".jpg", ".jpeg", ".gif", ".svg", ".avif"}
 
 
+def snapshot(path):
+    return subprocess.check_output(["git", "show", f"{BASELINE}:{path}"], cwd=ROOT)
+
+
 def assets():
-    spec = (ROOT / "pubspec.yaml").read_text()
+    spec = snapshot("pubspec.yaml").decode()
     bundle = re.findall(r"^    - (assets/\S+)$", spec, re.M)
-    atlas = (ROOT / "lib/sprite_atlas.g.dart").read_text()
+    atlas = snapshot("lib/sprite_atlas.g.dart").decode()
     frames = {
         path: poses.count("SpriteFrame(")
         for path, poses in re.findall(r"'([^']+)':\s*SpriteSheet\((.*?)\n  \),", atlas, re.S)
     }
-    model = (ROOT / "lib/scene_model.dart").read_text()
+    model = snapshot("lib/scene_model.dart").decode()
     catalog = model.split("extension HabitatObjectCatalog", 1)[1].split("\n}\n", 1)[0]
     objects = {
         kind: re.findall(r"id: '([^']+)'", block)
         for kind, block in re.findall(r"HabitatKind\.(\w+) => const \[(.*?)\n          \],", catalog, re.S)
     }
-    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode()
-    for path in sorted(tracked.split("\0")):
+    tracked = subprocess.check_output(
+        ["git", "ls-tree", "-rz", "--name-only", BASELINE], cwd=ROOT
+    ).decode().split("\0")
+    tracked = set(tracked)
+    for path in sorted(tracked):
         file = ROOT / path
-        if file.suffix.lower() not in SUFFIXES or not file.is_file():
+        if file.suffix.lower() not in SUFFIXES:
             continue
         relative = path.removeprefix("godot/")
         stem = file.stem
@@ -111,16 +120,16 @@ def assets():
         elif path.startswith("godot/"):
             status = "godotUnused"
             frequency = "none"
-            if file.with_suffix(file.suffix + ".import").is_file():
+            if path + ".import" in tracked:
                 dependencies.append(path + ".import")
 
-        with Image.open(file) as image:
+        content = snapshot(path)
+        with Image.open(io.BytesIO(content)) as image:
             width, height = image.size
             has_alpha = "A" in image.getbands() or "transparency" in image.info
             used_alpha = has_alpha and image.convert("RGBA").getchannel("A").getextrema()[0] < 255
             actual_frames = getattr(image, "n_frames", 1)
             fmt = image.format
-        content = file.read_bytes()
         yield {
             "path": path, "category": category, "usage": status, "format": fmt,
             "width": width, "height": height, "bytes": len(content),

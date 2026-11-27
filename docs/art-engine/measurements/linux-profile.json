@@ -1,0 +1,535 @@
+{
+  "date": "2026-11-27",
+  "runtimeCommit": "d1d152a",
+  "flutter": "3.47.9",
+  "dart": "3.13.7",
+  "platform": "Arch Linux amd64, Xvfb, software GL, Impeller",
+  "sessions": {
+    "legacy": [
+      {
+        "scenario": "first-ui-frame",
+        "backend": "legacy",
+        "portrait": false,
+        "elapsedMs": 3
+      },
+      {
+        "scenario": "initial-art",
+        "backend": "legacy",
+        "portrait": false,
+        "elapsedMs": 167,
+        "rssBytes": 403529728
+      },
+      {
+        "scenario": "idle",
+        "backend": "legacy",
+        "portrait": false,
+        "frames": 0,
+        "windowMs": 2000,
+        "framesPerSecond": 0.0,
+        "totalUs": null,
+        "rasterUs": null,
+        "over16667Us": 0,
+        "rssBytes": 421629952
+      },
+      {
+        "scenario": "movement",
+        "backend": "legacy",
+        "portrait": false,
+        "frames": 225,
+        "windowMs": 5000,
+        "framesPerSecond": 45.0,
+        "totalUs": {
+          "p50": 6359,
+          "p95": 7765,
+          "p99": 9319
+        },
+        "rasterUs": {
+          "p50": 2456,
+          "p95": 2934,
+          "p99": 3071
+        },
+        "over16667Us": 0,
+        "rssBytes": 428273664
+      },
+      {
+        "scenario": "storm",
+        "backend": "legacy",
+        "portrait": false,
+        "frames": 300,
+        "windowMs": 5000,
+        "framesPerSecond": 60.0,
+        "totalUs": {
+          "p50": 7019,
+          "p95": 9035,
+          "p99": 9715
+        },
+        "rasterUs": {
+          "p50": 2719,
+          "p95": 3185,
+          "p99": 3703
+        },
+        "over16667Us": 0,
+        "rssBytes": 428511232
+      },
+      {
+        "scenario": "snow",
+        "backend": "legacy",
+        "portrait": false,
+        "frames": 300,
+        "windowMs": 5000,
+        "framesPerSecond": 60.0,
+        "totalUs": {
+          "p50": 7131,
+          "p95": 8001,
+          "p99": 8546
+        },
+        "rasterUs": {
+          "p50": 2828,
+          "p95": 3171,
+          "p99": 3328
+        },
+        "over16667Us": 0,
+        "rssBytes": 457617408
+      },
+      {
+        "scenario": "paused",
+        "backend": "legacy",
+        "portrait": false,
+        "frames": 1,
+        "windowMs": 2000,
+        "framesPerSecond": 0.5,
+        "totalUs": {
+          "p50": 7056,
+          "p95": 7056,
+          "p99": 7056
+        },
+        "rasterUs": {
+          "p50": 2906,
+          "p95": 2906,
+          "p99": 2906
+        },
+        "over16667Us": 0,
+        "rssBytes": 449306624
+      },
+      {
+        "scenario": "resumed",
+        "backend": "legacy",
+        "portrait": false,
+        "frames": 121,
+        "windowMs": 2000,
+        "framesPerSecond": 60.5,
+        "totalUs": {
+          "p50": 7677,
+          "p95": 9890,
+          "p99": 10029
+        },
+        "rasterUs": {
+          "p50": 3012,
+          "p95": 3521,
+          "p99": 3637
+        },
+        "over16667Us": 0,
+        "rssBytes": 449462272
+      },
+      {
+        "scenario": "habitat-changes",
+        "backend": "legacy",
+        "portrait": false,
+        "readyMs": [
+          114,
+          16,
+          66,
+          17,
+          19,
+          16
+        ],
+        "rssBytes": 503595008,
+        "maxRssBytes": 496508928
+      },
+      {
+        "scenario": "gc-timeline",
+        "backend": "legacy",
+        "portrait": false,
+        "windowUs": 34866735,
+        "events": {
+          "NotifyIdle": 1305,
+          "StartConcurrentMarking": 2,
+          "StartIncrementalCompact": 2,
+          "SelectEvacuationCandidates": 2,
+          "ConcurrentMark": 6,
+          "CollectOldGeneration": 2,
+          "ParallelMark": 4,
+          "ProcessIsolateGroupRoots": 4,
+          "ProcessDeferredMarking": 8,
+          "ProcessWeakHandles": 2,
+          "FinishIncrementalCompact": 2,
+          "SweepExecutable": 4,
+          "SweepNew": 4,
+          "UpdateGrowthLimit": 2,
+          "ProcessWeakTables": 2,
+          "ProcessRememberedSet": 2,
+          "ConcurrentSweep": 2,
+          "SweepLarge": 2,
+          "Sweep": 2,
+          "Scavenge": 28,
+          "IterateStoreBuffers": 28,
+          "IterateRememberedCards": 28,
+          "MournWeakHandles": 14,
+          "MournWeakTables": 14,
+          "CollectNewGeneration": 14,
+          "Prologue": 14,
+          "IterateIsolateRoots": 14,
+          "Epilogue": 14
+        }
+      }
+    ],
+    "procedural": [
+      {
+        "scenario": "first-ui-frame",
+        "backend": "procedural",
+        "portrait": false,
+        "elapsedMs": 3
+      },
+      {
+        "scenario": "initial-art",
+        "backend": "procedural",
+        "portrait": false,
+        "elapsedMs": 83,
+        "rssBytes": 334917632
+      },
+      {
+        "scenario": "idle",
+        "backend": "procedural",
+        "portrait": false,
+        "frames": 0,
+        "windowMs": 2000,
+        "framesPerSecond": 0.0,
+        "totalUs": null,
+        "rasterUs": null,
+        "over16667Us": 0,
+        "rssBytes": 351117312
+      },
+      {
+        "scenario": "movement",
+        "backend": "procedural",
+        "portrait": false,
+        "frames": 225,
+        "windowMs": 5000,
+        "framesPerSecond": 45.0,
+        "totalUs": {
+          "p50": 6045,
+          "p95": 8238,
+          "p99": 9342
+        },
+        "rasterUs": {
+          "p50": 2475,
+          "p95": 2909,
+          "p99": 3125
+        },
+        "over16667Us": 0,
+        "rssBytes": 373751808
+      },
+      {
+        "scenario": "storm",
+        "backend": "procedural",
+        "portrait": false,
+        "frames": 300,
+        "windowMs": 5000,
+        "framesPerSecond": 60.0,
+        "totalUs": {
+          "p50": 8592,
+          "p95": 14620,
+          "p99": 18275
+        },
+        "rasterUs": {
+          "p50": 4969,
+          "p95": 5947,
+          "p99": 6685
+        },
+        "over16667Us": 12,
+        "rssBytes": 374984704
+      },
+      {
+        "scenario": "snow",
+        "backend": "procedural",
+        "portrait": false,
+        "frames": 300,
+        "windowMs": 5000,
+        "framesPerSecond": 60.0,
+        "totalUs": {
+          "p50": 13387,
+          "p95": 16582,
+          "p99": 17386
+        },
+        "rasterUs": {
+          "p50": 6278,
+          "p95": 6727,
+          "p99": 7107
+        },
+        "over16667Us": 11,
+        "rssBytes": 368250880
+      },
+      {
+        "scenario": "paused",
+        "backend": "procedural",
+        "portrait": false,
+        "frames": 0,
+        "windowMs": 2000,
+        "framesPerSecond": 0.0,
+        "totalUs": null,
+        "rasterUs": null,
+        "over16667Us": 0,
+        "rssBytes": 398700544
+      },
+      {
+        "scenario": "resumed",
+        "backend": "procedural",
+        "portrait": false,
+        "frames": 120,
+        "windowMs": 2000,
+        "framesPerSecond": 60.0,
+        "totalUs": {
+          "p50": 16355,
+          "p95": 22291,
+          "p99": 24296
+        },
+        "rasterUs": {
+          "p50": 6479,
+          "p95": 15689,
+          "p99": 16735
+        },
+        "over16667Us": 44,
+        "rssBytes": 372609024
+      },
+      {
+        "scenario": "habitat-changes",
+        "backend": "procedural",
+        "portrait": false,
+        "readyMs": [
+          61,
+          50,
+          65,
+          50,
+          17,
+          49
+        ],
+        "rssBytes": 456253440,
+        "maxRssBytes": 449572864
+      },
+      {
+        "scenario": "gc-timeline",
+        "backend": "procedural",
+        "portrait": false,
+        "windowUs": 34516068,
+        "events": {
+          "NotifyIdle": 1282,
+          "CollectNewGeneration": 17,
+          "Prologue": 17,
+          "Scavenge": 34,
+          "IterateIsolateRoots": 17,
+          "IterateStoreBuffers": 34,
+          "IterateRememberedCards": 34,
+          "MournWeakTables": 17,
+          "Epilogue": 17,
+          "MournWeakHandles": 17,
+          "ConcurrentMark": 3,
+          "ConcurrentSweep": 1,
+          "SweepLarge": 1,
+          "Sweep": 1,
+          "StartConcurrentMarking": 1,
+          "StartIncrementalCompact": 1,
+          "SelectEvacuationCandidates": 1,
+          "ProcessIsolateGroupRoots": 2,
+          "CollectOldGeneration": 1,
+          "ParallelMark": 2,
+          "ProcessDeferredMarking": 4,
+          "ProcessWeakHandles": 1,
+          "ProcessWeakTables": 1,
+          "ProcessRememberedSet": 1,
+          "FinishIncrementalCompact": 1,
+          "SweepExecutable": 1,
+          "SweepNew": 1,
+          "UpdateGrowthLimit": 1
+        }
+      }
+    ],
+    "portrait": [
+      {
+        "scenario": "first-ui-frame",
+        "backend": "procedural",
+        "portrait": true,
+        "elapsedMs": 3
+      },
+      {
+        "scenario": "initial-art",
+        "backend": "procedural",
+        "portrait": true,
+        "elapsedMs": 82,
+        "rssBytes": 335085568
+      },
+      {
+        "scenario": "idle",
+        "backend": "procedural",
+        "portrait": true,
+        "frames": 0,
+        "windowMs": 2000,
+        "framesPerSecond": 0.0,
+        "totalUs": null,
+        "rasterUs": null,
+        "over16667Us": 0,
+        "rssBytes": 352055296
+      },
+      {
+        "scenario": "movement",
+        "backend": "procedural",
+        "portrait": true,
+        "frames": 225,
+        "windowMs": 5000,
+        "framesPerSecond": 45.0,
+        "totalUs": {
+          "p50": 3884,
+          "p95": 4525,
+          "p99": 4700
+        },
+        "rasterUs": {
+          "p50": 2078,
+          "p95": 2473,
+          "p99": 2746
+        },
+        "over16667Us": 0,
+        "rssBytes": 363261952
+      },
+      {
+        "scenario": "storm",
+        "backend": "procedural",
+        "portrait": true,
+        "frames": 301,
+        "windowMs": 5000,
+        "framesPerSecond": 60.2,
+        "totalUs": {
+          "p50": 5328,
+          "p95": 6207,
+          "p99": 6581
+        },
+        "rasterUs": {
+          "p50": 3500,
+          "p95": 4189,
+          "p99": 4587
+        },
+        "over16667Us": 0,
+        "rssBytes": 364068864
+      },
+      {
+        "scenario": "snow",
+        "backend": "procedural",
+        "portrait": true,
+        "frames": 300,
+        "windowMs": 5000,
+        "framesPerSecond": 60.0,
+        "totalUs": {
+          "p50": 5059,
+          "p95": 5641,
+          "p99": 5813
+        },
+        "rasterUs": {
+          "p50": 3215,
+          "p95": 3619,
+          "p99": 3786
+        },
+        "over16667Us": 0,
+        "rssBytes": 368373760
+      },
+      {
+        "scenario": "paused",
+        "backend": "procedural",
+        "portrait": true,
+        "frames": 1,
+        "windowMs": 2000,
+        "framesPerSecond": 0.5,
+        "totalUs": {
+          "p50": 4468,
+          "p95": 4468,
+          "p99": 4468
+        },
+        "rasterUs": {
+          "p50": 3128,
+          "p95": 3128,
+          "p99": 3128
+        },
+        "over16667Us": 0,
+        "rssBytes": 368316416
+      },
+      {
+        "scenario": "resumed",
+        "backend": "procedural",
+        "portrait": true,
+        "frames": 120,
+        "windowMs": 2000,
+        "framesPerSecond": 60.0,
+        "totalUs": {
+          "p50": 5386,
+          "p95": 6265,
+          "p99": 6690
+        },
+        "rasterUs": {
+          "p50": 3513,
+          "p95": 4047,
+          "p99": 4260
+        },
+        "over16667Us": 0,
+        "rssBytes": 365166592
+      },
+      {
+        "scenario": "habitat-changes",
+        "backend": "procedural",
+        "portrait": true,
+        "readyMs": [
+          52,
+          49,
+          66,
+          49,
+          16,
+          50
+        ],
+        "rssBytes": 433975296,
+        "maxRssBytes": 428867584
+      },
+      {
+        "scenario": "gc-timeline",
+        "backend": "procedural",
+        "portrait": true,
+        "windowUs": 34383252,
+        "events": {
+          "NotifyIdle": 1283,
+          "CollectNewGeneration": 16,
+          "Prologue": 16,
+          "Scavenge": 32,
+          "IterateIsolateRoots": 16,
+          "IterateStoreBuffers": 32,
+          "IterateRememberedCards": 32,
+          "MournWeakTables": 16,
+          "Epilogue": 16,
+          "MournWeakHandles": 16,
+          "ConcurrentMark": 3,
+          "ParallelMark": 2,
+          "ProcessDeferredMarking": 4,
+          "ProcessWeakTables": 1,
+          "ProcessRememberedSet": 1,
+          "ConcurrentSweep": 1,
+          "SweepLarge": 1,
+          "Sweep": 1,
+          "StartConcurrentMarking": 1,
+          "StartIncrementalCompact": 1,
+          "SelectEvacuationCandidates": 1,
+          "ProcessIsolateGroupRoots": 2,
+          "CollectOldGeneration": 1,
+          "ProcessWeakHandles": 1,
+          "FinishIncrementalCompact": 1,
+          "SweepExecutable": 1,
+          "SweepNew": 1,
+          "UpdateGrowthLimit": 1
+        }
+      }
+    ]
+  }
+}

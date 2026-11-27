@@ -64,3 +64,11 @@ fixed grid. After changing any file in `assets/32bit/sprites/sheets/` or
 python3 tool/generate_sprite_atlas.py   # needs Pillow, NumPy and SciPy
 flutter test test/scene_assets_test.dart
 ```
+
+## Procedural art preview
+
+The experimental [Zapagotchi Art Engine](art-engine/README.md) compiles an
+adult ostrich rig and the forest from source. Run with
+`--dart-define=ZAE_EXPERIMENTAL=true` to see the procedural art for eligible
+scenes and stages. See the [migration status](docs/art-engine/MIGRATION_PLAN.md)
+for scope, validation and the remaining work.
